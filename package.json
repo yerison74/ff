@@ -1,0 +1,35 @@
+{
+  "name": "mantenimientos-monorepo",
+  "version": "1.0.0",
+  "description": "Sistema de Gestión de Mantenimientos - Monorepo",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "web-admin",
+    "mobile-app"
+  ],
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../web-admin && npm install && cd ../mobile-app && npm install",
+    "start:backend": "cd backend && npm start",
+    "start:web": "cd web-admin && npm start",
+    "start:mobile": "cd mobile-app && npm start",
+    "dev:backend": "cd backend && npm run dev",
+    "build:web": "cd web-admin && npm run build",
+    "test:backend": "cd backend && npm test",
+    "test:web": "cd web-admin && npm test"
+  },
+  "keywords": [
+    "mantenimientos",
+    "monorepo",
+    "nodejs",
+    "react",
+    "react-native"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}
+
