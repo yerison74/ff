@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from 'react-native';
 import { MantenimientosProvider } from './src/contexts/MantenimientosContext';
 
 // Importar pantallas
@@ -14,7 +14,7 @@ export default function App() {
   return (
     <MantenimientosProvider>
       <NavigationContainer>
-        <StatusBar style="auto" />
+        <StatusBar barStyle="dark-content" backgroundColor="#42A5F5" />
         <Stack.Navigator
           initialRouteName="Home"
           screenOptions={{

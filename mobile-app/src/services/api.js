@@ -4,19 +4,38 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Configuración de la API
 // En emulador Android usar 10.0.2.2 en lugar de localhost
 // En dispositivo físico usar la IP de tu máquina (ej: 192.168.1.100)
+// En web usar localhost directamente
 import { Platform } from 'react-native';
-const API_BASE_URL = Platform.OS === 'android' 
-  ? 'http://10.0.2.2:3001/api'
-  : 'http://localhost:3001/api';
+
+const getApiBaseUrl = () => {
+  // Si está en web (Expo Web)
+  if (Platform.OS === 'web') {
+    return 'http://localhost:3001/api';
+  }
+  
+  // Si está en Android (emulador o dispositivo)
+  if (Platform.OS === 'android') {
+    // En emulador Android, usar 10.0.2.2 para acceder a localhost de la máquina
+    return 'http://10.0.2.2:3001/api';
+  }
+  
+  // iOS o otros
+  return 'http://localhost:3001/api';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 // Crear instancia de axios
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 5000, // Reducido a 5 segundos para que falle más rápido
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+// Log de la URL de la API para debugging
+console.log('API Base URL:', API_BASE_URL);
 
 // Interceptor para requests
 api.interceptors.request.use(
@@ -119,10 +138,23 @@ export const mantenimientosAPI = {
   // Obtener todas las obras
   obtenerObras: async (filters = {}) => {
     try {
-      return await api.get('/mantenimientos', { params: filters });
+      console.log('Intentando conectar al backend:', API_BASE_URL + '/mantenimientos');
+      
+      // Timeout más corto para fallar rápido
+      const response = await Promise.race([
+        api.get('/mantenimientos', { params: filters }),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Timeout de conexión')), 4000)
+        )
+      ]);
+      
+      console.log('Backend respondió correctamente');
+      return response;
     } catch (error) {
-      console.log('Backend no disponible, usando datos simulados');
-      await simularDelay(500);
+      console.error('Error al conectar con backend:', error.message);
+      console.log('Usando datos simulados como fallback');
+      
+      // Retornar datos simulados inmediatamente (sin delay)
       return {
         data: {
           success: true,
@@ -202,32 +234,6 @@ export const mantenimientosAPI = {
     }
   },
 
-  // Cambiar estado de obra
-  cambiarEstadoObra: async (id, estado, usuario, observaciones) => {
-    try {
-      return await api.put(`/mantenimientos/${id}/estado`, {
-        estado,
-        usuario,
-        observaciones
-      });
-    } catch (error) {
-      console.log('Backend no disponible, simulando cambio de estado');
-      await simularDelay(1000);
-      // Simular cambio de estado
-      const obra = datosSimulados.find(o => o.id === parseInt(id));
-      if (obra) {
-        obra.estado = estado;
-        obra.updated_at = new Date().toISOString();
-      }
-      return {
-        data: {
-          success: true,
-          message: 'Estado actualizado (modo simulación)',
-          data: obra
-        }
-      };
-    }
-  }
 };
 
 export const statsAPI = {

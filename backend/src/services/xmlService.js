@@ -41,12 +41,29 @@ class XmlService {
 
   // Validar estructura del XML
   validarEstructuraXml(data) {
+    if (!data || typeof data !== 'object') {
+      throw new Error('El archivo XML no tiene una estructura válida. El archivo podría estar corrupto o vacío.');
+    }
+
     if (!data.mantenimientos) {
-      throw new Error('El archivo XML debe contener un elemento raíz "mantenimientos"');
+      throw new Error('El archivo XML debe contener un elemento raíz llamado "mantenimientos".\n\n' +
+        'Estructura esperada:\n' +
+        '<mantenimientos>\n' +
+        '  <obra>...</obra>\n' +
+        '</mantenimientos>');
     }
 
     if (!data.mantenimientos.obra) {
-      throw new Error('El archivo XML debe contener al menos una obra');
+      throw new Error('El archivo XML debe contener al menos una obra dentro del elemento "mantenimientos".\n\n' +
+        'Estructura esperada:\n' +
+        '<mantenimientos>\n' +
+        '  <obra>\n' +
+        '    <id>OB-0001</id>\n' +
+        '    <codigo>...</codigo>\n' +
+        '    <nombre>...</nombre>\n' +
+        '    <estado>...</estado>\n' +
+        '  </obra>\n' +
+        '</mantenimientos>');
     }
   }
 
@@ -57,14 +74,36 @@ class XmlService {
       ? data.mantenimientos.obra 
       : [data.mantenimientos.obra];
 
-    for (const obraData of obrasData) {
+    const errores = [];
+    
+    for (let i = 0; i < obrasData.length; i++) {
+      const obraData = obrasData[i];
       try {
         const obra = this.mapearObra(obraData);
         obras.push(obra);
       } catch (error) {
-        logger.warn(`Error al mapear obra: ${error.message}`);
+        const numObra = i + 1;
+        logger.warn(`Error al mapear obra ${numObra}: ${error.message}`);
+        if (errores.length < 10) { // Limitar a 10 ejemplos
+          errores.push({
+            numero: numObra,
+            error: error.message
+          });
+        }
         // Continuar con las demás obras
       }
+    }
+    
+    if (obras.length === 0 && errores.length > 0) {
+      let mensaje = 'No se pudieron procesar las obras del archivo XML.\n\n';
+      mensaje += `Errores encontrados:\n`;
+      errores.forEach(e => {
+        mensaje += `- Obra ${e.numero}: ${e.error}\n`;
+      });
+      if (errores.length >= 10) {
+        mensaje += `\n... y más errores (mostrando solo los primeros 10)`;
+      }
+      throw new Error(mensaje);
     }
 
     return obras;
@@ -73,6 +112,16 @@ class XmlService {
   // Mapear datos de obra del XML al formato de la aplicación
   mapearObra(obraData) {
     // Validar campos requeridos
+    if (!obraData.id || obraData.id.trim() === '') {
+      throw new Error('El campo "id" es obligatorio. Formato requerido: OB-XXXX o MT-XXXX');
+    }
+    
+    // Validar formato del ID
+    const idPattern = /^(OB|MT)-\d{4}$/;
+    if (!idPattern.test(obraData.id.trim())) {
+      throw new Error(`Formato de ID inválido: ${obraData.id}. Debe ser OB-XXXX o MT-XXXX (ej: OB-0001, MT-0001)`);
+    }
+    
     if (!obraData.codigo) {
       throw new Error('El campo "codigo" es requerido');
     }
@@ -84,13 +133,24 @@ class XmlService {
     }
 
     return {
+      id: obraData.id.trim(), // ID del archivo (obligatorio)
       codigo: obraData.codigo.trim(),
       nombre: obraData.nombre.trim(),
       estado: obraData.estado.trim(),
       fecha_inicio: obraData.fecha_inicio ? this.formatearFecha(obraData.fecha_inicio) : null,
       fecha_fin_estimada: obraData.fecha_fin_estimada ? this.formatearFecha(obraData.fecha_fin_estimada) : null,
       responsable: obraData.responsable ? obraData.responsable.trim() : null,
-      descripcion: obraData.descripcion ? obraData.descripcion.trim() : null
+      descripcion: obraData.descripcion ? obraData.descripcion.trim() : null,
+      provincia: obraData.provincia ? obraData.provincia.trim() : null,
+      municipio: obraData.municipio ? obraData.municipio.trim() : null,
+      nivel: obraData.nivel ? obraData.nivel.trim() : null,
+      no_aula: obraData.no_aula ? parseInt(obraData.no_aula) : null,
+      observacion_legal: obraData.observacion_legal ? obraData.observacion_legal.trim() : null,
+      observacion_financiero: obraData.observacion_financiero ? obraData.observacion_financiero.trim() : null,
+      latitud: obraData.latitud ? obraData.latitud.trim() : null,
+      longitud: obraData.longitud ? obraData.longitud.trim() : null,
+      distrito_minerd_sigede: obraData.distrito_minerd_sigede ? obraData.distrito_minerd_sigede.trim() : null,
+      fecha_inauguracion: obraData.fecha_inauguracion ? this.formatearFecha(obraData.fecha_inauguracion) : null
     };
   }
 
@@ -124,11 +184,13 @@ class XmlService {
       // Procesar obras masivamente
       const resultado = await obraService.procesarObrasMasivas(obras);
       
-      logger.info(`Procesamiento masivo completado: ${resultado.exitosas} exitosas, ${resultado.fallidas} fallidas`);
+      logger.info(`Procesamiento masivo completado: ${resultado.exitosas} exitosas (${resultado.creadas || 0} creadas, ${resultado.actualizadas || 0} actualizadas), ${resultado.fallidas} fallidas`);
       
       return {
         total: obras.length,
         exitosas: resultado.exitosas,
+        creadas: resultado.creadas || 0,
+        actualizadas: resultado.actualizadas || 0,
         fallidas: resultado.fallidas,
         errores: resultado.errores
       };
@@ -141,6 +203,12 @@ class XmlService {
   // Validar archivo XML antes del procesamiento
   async validarArchivoXml(filePath) {
     try {
+      // Verificar que el archivo exista
+      try {
+        await fs.access(filePath);
+      } catch (error) {
+        throw new Error(`El archivo no se pudo encontrar o no es accesible: ${filePath}`);
+      }
       const xmlContent = await fs.readFile(filePath, 'utf8');
       
       // Verificar que sea XML válido

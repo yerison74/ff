@@ -35,6 +35,7 @@ import {
   MoreVert
 } from '@mui/icons-material';
 import { mantenimientosAPI, Obra } from '../services/api';
+import ObraMap from './ObraMap';
 
 interface ObrasTableProps {
   refreshTrigger?: number;
@@ -53,7 +54,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
   const [selectedObra, setSelectedObra] = useState<Obra | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     loadObras();
@@ -117,7 +118,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
     setPage(0);
   };
 
-  const handleMenuClick = (event: React.MouseEvent<HTMLElement>, obraId: number) => {
+  const handleMenuClick = (event: React.MouseEvent<HTMLElement>, obraId: string) => {
     setAnchorEl(event.currentTarget);
     setSelectedId(obraId);
   };
@@ -133,7 +134,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
     handleMenuClose();
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('¿Estás seguro de que quieres eliminar esta obra?')) {
       try {
         await mantenimientosAPI.eliminarObra(id);
@@ -196,12 +197,13 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
       >
         <Box display="flex" flexWrap="wrap" gap={2} alignItems="center">
           <TextField
-            label="Buscar (código, nombre, estado, responsable, descripción)"
+            label="Buscar (ID, código, nombre, estado, responsable, descripción)"
             variant="outlined"
             size="small"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+            placeholder="Ej: OB-0001, código, nombre..."
             sx={{ flexGrow: 1, minWidth: 260 }}
           />
 
@@ -453,8 +455,14 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
       <Dialog
         open={showDetails}
         onClose={() => setShowDetails(false)}
-        maxWidth="md"
+        maxWidth="lg"
         fullWidth
+        TransitionProps={{
+          onEntered: () => {
+            // Forzar actualización del mapa cuando el diálogo se abre completamente
+            window.dispatchEvent(new Event('resize'));
+          }
+        }}
       >
         <DialogTitle>Detalles de la Obra</DialogTitle>
         <DialogContent>
@@ -466,8 +474,14 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
               
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 3 }}>
                 <Box>
+                  <Typography variant="caption" color="text.secondary">ID</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                    {selectedObra.id}
+                  </Typography>
+                </Box>
+                <Box>
                   <Typography variant="caption" color="text.secondary">Código</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.codigo}</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.codigo || '-'}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">Estado</Typography>
@@ -485,7 +499,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                 </Box>
                 {selectedObra.responsable && (
                   <Box>
-                    <Typography variant="caption" color="text.secondary">Contratista</Typography>
+                    <Typography variant="caption" color="text.secondary">Contratista / Responsable</Typography>
                     <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.responsable}</Typography>
                   </Box>
                 )}
@@ -513,6 +527,30 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                     <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.no_aula}</Typography>
                   </Box>
                 )}
+                {selectedObra.fecha_inicio && (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">Fecha Inicio</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                      {new Date(selectedObra.fecha_inicio).toLocaleDateString('es-DO', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })}
+                    </Typography>
+                  </Box>
+                )}
+                {selectedObra.fecha_fin_estimada && (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">Fecha Fin Estimada</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                      {new Date(selectedObra.fecha_fin_estimada).toLocaleDateString('es-DO', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })}
+                    </Typography>
+                  </Box>
+                )}
                 {selectedObra.fecha_inauguracion && (
                   <Box>
                     <Typography variant="caption" color="text.secondary">Fecha Inauguración</Typography>
@@ -523,6 +561,12 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                         day: 'numeric'
                       })}
                     </Typography>
+                  </Box>
+                )}
+                {selectedObra.distrito_minerd_sigede && (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">Distrito MINERD SIGEDE</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.distrito_minerd_sigede}</Typography>
                   </Box>
                 )}
               </Box>
@@ -553,6 +597,66 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                   <Typography variant="body2">{selectedObra.descripcion}</Typography>
                 </Box>
               )}
+
+              {/* Mapa interactivo */}
+              <Box sx={{ mt: 3, mb: 3 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
+                  Ubicación en el Mapa
+                </Typography>
+                {(selectedObra.latitud || selectedObra.longitud) && (
+                  <Box sx={{ mb: 1 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Coordenadas: {selectedObra.latitud && selectedObra.longitud 
+                        ? `${selectedObra.latitud}, ${selectedObra.longitud}`
+                        : selectedObra.latitud || selectedObra.longitud || 'No disponibles'
+                      }
+                    </Typography>
+                  </Box>
+                )}
+                <ObraMap
+                  latitud={selectedObra.latitud}
+                  longitud={selectedObra.longitud}
+                  nombre={selectedObra.nombre}
+                  height="400px"
+                />
+              </Box>
+
+              {/* Información de auditoría */}
+              <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: 'text.secondary' }}>
+                  Información del Sistema
+                </Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                  {selectedObra.created_at && (
+                    <Box>
+                      <Typography variant="caption" color="text.secondary">Fecha de Creación</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        {new Date(selectedObra.created_at).toLocaleDateString('es-DO', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </Typography>
+                    </Box>
+                  )}
+                  {selectedObra.updated_at && (
+                    <Box>
+                      <Typography variant="caption" color="text.secondary">Última Actualización</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        {new Date(selectedObra.updated_at).toLocaleDateString('es-DO', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+              </Box>
             </Box>
           )}
         </DialogContent>

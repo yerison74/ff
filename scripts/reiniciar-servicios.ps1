@@ -27,7 +27,7 @@ Write-Header "Reiniciando Sistema de Mantenimientos"
 
 # Obtener la ruta del script
 $ScriptPath = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ProjectRoot = $ScriptPath
+$ProjectRoot = Split-Path -Parent $ScriptPath
 
 # Paso 1: Detener todos los procesos Node.js
 Write-ColorOutput "[1/3] Deteniendo procesos Node.js..." "Yellow"
@@ -108,12 +108,12 @@ Write-Header "Servicios Detenidos"
 Write-ColorOutput "Iniciando servicios..." "Yellow"
 Write-ColorOutput ""
 
-# Ejecutar el script de inicio
-$startScript = Join-Path $ProjectRoot "iniciar-servicios.ps1"
+# Ejecutar el script de inicio (está en la misma carpeta scripts/)
+$startScript = Join-Path $ScriptPath "iniciar-servicios.ps1"
 if (Test-Path $startScript) {
     & $startScript
 } else {
-    Write-ColorOutput "ERROR: No se encontró el script iniciar-servicios.ps1" "Red"
+    Write-ColorOutput "ERROR: No se encontró el script iniciar-servicios.ps1 en $ScriptPath" "Red"
     exit 1
 }
 

@@ -1,64 +1,14 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  Modal,
-  TextInput
+  ScrollView
 } from 'react-native';
-import { useMantenimientos } from '../contexts/MantenimientosContext';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 const DetallesScreen = ({ route, navigation }) => {
   const { obra } = route.params;
-  const { cambiarEstadoObra } = useMantenimientos();
-  
-  const [showModal, setShowModal] = useState(false);
-  const [nuevoEstado, setNuevoEstado] = useState('');
-  const [observaciones, setObservaciones] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  // Estados disponibles
-  const estadosDisponibles = [
-    'Pendiente',
-    'En Progreso',
-    'Completado',
-    'Cancelado',
-    'Pausado'
-  ];
-
-  // Función para cambiar estado
-  const handleCambiarEstado = async () => {
-    if (!nuevoEstado) {
-      Alert.alert('Error', 'Selecciona un estado');
-      return;
-    }
-
-    if (nuevoEstado === obra.estado) {
-      Alert.alert('Error', 'El nuevo estado debe ser diferente al actual');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await cambiarEstadoObra(obra.id, nuevoEstado, 'Usuario Móvil', observaciones);
-      Alert.alert('Éxito', 'Estado actualizado correctamente');
-      setShowModal(false);
-      setNuevoEstado('');
-      setObservaciones('');
-      
-      // Actualizar la obra en la navegación
-      navigation.setParams({
-        obra: { ...obra, estado: nuevoEstado }
-      });
-    } catch (error) {
-      Alert.alert('Error', error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Función para obtener color del estado
   const getEstadoColor = (estado) => {
@@ -149,86 +99,11 @@ const DetallesScreen = ({ route, navigation }) => {
         </View>
       </View>
 
-      <TouchableOpacity
-        style={styles.cambiarEstadoButton}
-        onPress={() => setShowModal(true)}
-      >
-        <Text style={styles.cambiarEstadoButtonText}>Cambiar Estado</Text>
-      </TouchableOpacity>
-
-      {/* Modal para cambiar estado */}
-      <Modal
-        visible={showModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Cambiar Estado</Text>
-            
-            <Text style={styles.modalLabel}>Estado actual: {obra.estado}</Text>
-            
-            <Text style={styles.modalLabel}>Nuevo estado:</Text>
-            <View style={styles.estadosContainer}>
-              {estadosDisponibles
-                .filter(estado => estado !== obra.estado)
-                .map(estado => (
-                  <TouchableOpacity
-                    key={estado}
-                    style={[
-                      styles.estadoOption,
-                      nuevoEstado === estado && styles.estadoOptionSelected
-                    ]}
-                    onPress={() => setNuevoEstado(estado)}
-                  >
-                    <Text
-                      style={[
-                        styles.estadoOptionText,
-                        nuevoEstado === estado && styles.estadoOptionTextSelected
-                      ]}
-                    >
-                      {estado}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-            </View>
-            
-            <Text style={styles.modalLabel}>Observaciones (opcional):</Text>
-            <TextInput
-              style={styles.observacionesInput}
-              value={observaciones}
-              onChangeText={setObservaciones}
-              placeholder="Agregar observaciones..."
-              multiline
-              numberOfLines={3}
-            />
-            
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={() => {
-                  setShowModal(false);
-                  setNuevoEstado('');
-                  setObservaciones('');
-                }}
-              >
-                <Text style={styles.cancelButtonText}>Cancelar</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                style={[styles.modalButton, styles.confirmButton]}
-                onPress={handleCambiarEstado}
-                disabled={loading}
-              >
-                <Text style={styles.confirmButtonText}>
-                  {loading ? 'Guardando...' : 'Confirmar'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* Indicador de solo lectura */}
+      <View style={styles.readOnlyBanner}>
+        <MaterialIcons name="visibility" size={16} color="#666" />
+        <Text style={styles.readOnlyText}>Modo solo consulta - Solo lectura</Text>
+      </View>
     </ScrollView>
   );
 };
@@ -297,110 +172,22 @@ const styles = StyleSheet.create({
     color: '#333',
     lineHeight: 20,
   },
-  cambiarEstadoButton: {
-    backgroundColor: '#42A5F5',
+  readOnlyBanner: {
+    backgroundColor: '#E3F2FD',
+    padding: 12,
     margin: 20,
-    padding: 16,
     borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-  cambiarEstadoButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalContent: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 20,
-    width: '100%',
-    maxHeight: '80%',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  modalLabel: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 8,
-    marginTop: 12,
-  },
-  estadosContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 16,
-  },
-  estadoOption: {
-    backgroundColor: '#f5f5f5',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginRight: 8,
-    marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#BBDEFB',
   },
-  estadoOptionSelected: {
-    backgroundColor: '#42A5F5',
-    borderColor: '#42A5F5',
-  },
-  estadoOptionText: {
+  readOnlyText: {
+    color: '#1976D2',
     fontSize: 14,
-    color: '#333',
-  },
-  estadoOptionTextSelected: {
-    color: '#fff',
-    fontWeight: 'bold',
-  },
-  observacionesInput: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 14,
-    textAlignVertical: 'top',
-    marginBottom: 16,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  modalButton: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginHorizontal: 4,
-  },
-  cancelButton: {
-    backgroundColor: '#f5f5f5',
-    borderWidth: 1,
-    borderColor: '#ddd',
-  },
-  confirmButton: {
-    backgroundColor: '#42A5F5',
-  },
-  cancelButtonText: {
-    color: '#333',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  confirmButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '500',
+    marginLeft: 8,
   },
 });
 

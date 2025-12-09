@@ -3,7 +3,7 @@ import {
   ThemeProvider,
   createTheme,
   CssBaseline,
-  AppBar,
+  AppBar, 
   Toolbar,
   Typography,
   Container,
@@ -12,7 +12,7 @@ import {
   Box,
   Paper
 } from '@mui/material';
-import {
+import {  
   Dashboard,
   Assignment,
   CloudUpload,
@@ -101,7 +101,7 @@ function App() {
               />
               <Tab 
                 icon={<CloudUpload />} 
-                label="Cargar XML" 
+                label="Cargar Archivos" 
                 iconPosition="start"
               />
               <Tab 

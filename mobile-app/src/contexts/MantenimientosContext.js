@@ -15,14 +15,11 @@ const initialState = {
   }
 };
 
-// Tipos de acciones
+// Tipos de acciones (solo lectura - sin modificaciones)
 const ACTIONS = {
   SET_LOADING: 'SET_LOADING',
   SET_ERROR: 'SET_ERROR',
   SET_OBRAS: 'SET_OBRAS',
-  ADD_OBRA: 'ADD_OBRA',
-  UPDATE_OBRA: 'UPDATE_OBRA',
-  DELETE_OBRA: 'DELETE_OBRA',
   SET_SEARCH_QUERY: 'SET_SEARCH_QUERY',
   SET_FILTERS: 'SET_FILTERS',
   SET_LAST_SYNC: 'SET_LAST_SYNC',
@@ -43,23 +40,6 @@ const mantenimientosReducer = (state, action) => {
     
     case ACTIONS.SET_OBRAS:
       return { ...state, obras: action.payload, loading: false, error: null };
-    
-    case ACTIONS.ADD_OBRA:
-      return { ...state, obras: [...state.obras, action.payload] };
-    
-    case ACTIONS.UPDATE_OBRA:
-      return {
-        ...state,
-        obras: state.obras.map(obra =>
-          obra.id === action.payload.id ? action.payload : obra
-        )
-      };
-    
-    case ACTIONS.DELETE_OBRA:
-      return {
-        ...state,
-        obras: state.obras.filter(obra => obra.id !== action.payload)
-      };
     
     case ACTIONS.SET_SEARCH_QUERY:
       return { ...state, searchQuery: action.payload };
@@ -120,8 +100,21 @@ export const MantenimientosProvider = ({ children }) => {
     dispatch({ type: ACTIONS.SET_LOADING, payload: true });
     dispatch({ type: ACTIONS.CLEAR_ERROR });
     
+    // Timeout de seguridad: máximo 8 segundos
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Timeout: La solicitud tardó demasiado')), 8000);
+    });
+    
     try {
-      const response = await mantenimientosAPI.obtenerObras(filters);
+      console.log('[Context] Iniciando obtención de obras...');
+      
+      // Usar Promise.race para tener un timeout de seguridad
+      const response = await Promise.race([
+        mantenimientosAPI.obtenerObras(filters),
+        timeoutPromise
+      ]);
+      
+      console.log('[Context] Respuesta recibida:', response?.data ? 'OK' : 'Sin datos');
       
       // Manejar diferentes estructuras de respuesta
       let obras = null;
@@ -136,21 +129,38 @@ export const MantenimientosProvider = ({ children }) => {
       }
       
       if (!obras || !Array.isArray(obras)) {
-        console.warn('Formato de respuesta inesperado:', response);
+        console.warn('[Context] Formato de respuesta inesperado, usando array vacío');
         obras = [];
       }
       
+      console.log('[Context] Obras obtenidas:', obras.length);
       dispatch({ type: ACTIONS.SET_OBRAS, payload: obras });
       await guardarDatosLocales(obras);
       dispatch({ type: ACTIONS.SET_LOADING, payload: false });
       
       return obras;
     } catch (error) {
-      console.error('Error al obtener obras:', error);
-      const errorMessage = error.response?.data?.error || error.message || 'Error al obtener obras';
-      dispatch({ type: ACTIONS.SET_ERROR, payload: errorMessage });
+      console.error('[Context] Error al obtener obras:', error.message || error);
+      
+      // Si hay timeout o error, usar datos locales primero
+      try {
+        const obrasGuardadas = await AsyncStorage.getItem('obras');
+        if (obrasGuardadas) {
+          const obras = JSON.parse(obrasGuardadas);
+          console.log('[Context] Usando datos locales guardados:', obras.length);
+          dispatch({ type: ACTIONS.SET_OBRAS, payload: obras });
+          dispatch({ type: ACTIONS.SET_LOADING, payload: false });
+          return obras;
+        }
+      } catch (storageError) {
+        console.error('[Context] Error al cargar datos locales:', storageError);
+      }
+      
+      // Si no hay datos locales, usar array vacío (los datos simulados ya vienen del API)
+      console.log('[Context] No hay datos locales, esperando datos simulados del API...');
       dispatch({ type: ACTIONS.SET_LOADING, payload: false });
-      throw error;
+      dispatch({ type: ACTIONS.SET_ERROR, payload: 'No se pudieron cargar las obras. Intenta nuevamente.' });
+      return [];
     }
   };
 
@@ -200,26 +210,6 @@ export const MantenimientosProvider = ({ children }) => {
     }
   };
 
-  // Cambiar estado de obra
-  const cambiarEstadoObra = async (id, estado, usuario, observaciones = '') => {
-    try {
-      const response = await mantenimientosAPI.cambiarEstadoObra(id, estado, usuario, observaciones);
-      const obraActualizada = response.data.data;
-      
-      dispatch({ type: ACTIONS.UPDATE_OBRA, payload: obraActualizada });
-      
-      // Actualizar datos locales
-      const obrasActualizadas = state.obras.map(obra =>
-        obra.id === id ? obraActualizada : obra
-      );
-      await guardarDatosLocales(obrasActualizadas);
-      
-      return obraActualizada;
-    } catch (error) {
-      const errorMessage = error.response?.data?.error || 'Error al cambiar estado';
-      throw new Error(errorMessage);
-    }
-  };
 
   // Sincronizar datos
   const sincronizarDatos = async () => {
@@ -256,7 +246,6 @@ export const MantenimientosProvider = ({ children }) => {
     buscarObras,
     obtenerObraPorId,
     obtenerObraPorCodigo,
-    cambiarEstadoObra,
     sincronizarDatos,
     limpiarBusqueda,
     aplicarFiltros,

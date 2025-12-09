@@ -6,13 +6,23 @@ class ObraService {
   async crearObra(data) {
     try {
       // Validar datos requeridos
+      if (!data.id || data.id.trim() === '') {
+        throw new Error('El ID es obligatorio. Formato requerido: OB-XXXX o MT-XXXX');
+      }
+      
       if (!data.codigo || !data.nombre || !data.estado) {
         throw new Error('Código, nombre y estado son requeridos');
       }
 
+      // Verificar si ya existe una obra con el mismo ID
+      const obraExistentePorId = await Obra.findById(data.id.trim());
+      if (obraExistentePorId) {
+        throw new Error(`Ya existe una obra con el ID: ${data.id}`);
+      }
+
       // Verificar si ya existe una obra con el mismo código
-      const obraExistente = await Obra.findByCodigo(data.codigo);
-      if (obraExistente) {
+      const obraExistentePorCodigo = await Obra.findByCodigo(data.codigo);
+      if (obraExistentePorCodigo) {
         throw new Error(`Ya existe una obra con el código: ${data.codigo}`);
       }
 
@@ -216,29 +226,89 @@ class ObraService {
     }
   }
 
+  // Actualizar o crear obra (upsert) basado en ID
+  async actualizarOCrearObra(data) {
+    try {
+      // Validar datos requeridos
+      if (!data.codigo || !data.nombre || !data.estado) {
+        throw new Error('Código, nombre y estado son requeridos');
+      }
+
+      // Si viene un ID, intentar actualizar; si no existe, crear
+      if (data.id && data.id.trim() !== '') {
+        const obraExistente = await Obra.findById(data.id.trim());
+        if (obraExistente) {
+          // Actualizar obra existente
+          await obraExistente.update(data);
+          logger.info(`Obra actualizada exitosamente con ID: ${data.id}`);
+          return await Obra.findById(data.id);
+        }
+      }
+
+      // Si no existe o no viene ID, crear nueva
+      const obraId = await Obra.create(data);
+      logger.info(`Obra creada exitosamente con ID: ${obraId}`);
+      
+      return await Obra.findById(obraId);
+    } catch (error) {
+      logger.error('Error en actualizarOCrearObra:', error);
+      throw error;
+    }
+  }
+
   // Procesar múltiples obras (para carga masiva)
   async procesarObrasMasivas(obrasData) {
     try {
       const resultados = {
         exitosas: 0,
         fallidas: 0,
+        actualizadas: 0,
+        creadas: 0,
         errores: []
       };
 
       for (const obraData of obrasData) {
         try {
-          await this.crearObra(obraData);
-          resultados.exitosas++;
+          // Validar que el ID esté presente (obligatorio)
+          if (!obraData.id || obraData.id.trim() === '') {
+            throw new Error('El ID es obligatorio. Formato requerido: OB-XXXX o MT-XXXX');
+          }
+          
+          const id = obraData.id.trim();
+          
+          // Validar formato del ID
+          const idPattern = /^(OB|MT)-\d{4}$/;
+          if (!idPattern.test(id)) {
+            throw new Error(`Formato de ID inválido: ${id}. Debe ser OB-XXXX o MT-XXXX (ej: OB-0001, MT-0001)`);
+          }
+          
+          // Verificar si el ID ya existe para determinar si es actualización o creación
+          const obraExistente = await Obra.findById(id);
+          
+          if (obraExistente) {
+            // Actualizar obra existente
+            await obraExistente.update(obraData);
+            resultados.actualizadas++;
+            resultados.exitosas++;
+          } else {
+            // Crear nueva obra con el ID del archivo
+            await Obra.create(obraData);
+            resultados.creadas++;
+            resultados.exitosas++;
+          }
         } catch (error) {
           resultados.fallidas++;
+          const identificador = obraData.id || obraData.codigo || 'Desconocido';
           resultados.errores.push({
-            codigo: obraData.codigo,
+            id: obraData.id || null,
+            codigo: obraData.codigo || null,
             error: error.message
           });
+          logger.error(`Error al procesar obra ${identificador}:`, error.message);
         }
       }
 
-      logger.info(`Procesamiento masivo completado: ${resultados.exitosas} exitosas, ${resultados.fallidas} fallidas`);
+      logger.info(`Procesamiento masivo completado: ${resultados.exitosas} exitosas (${resultados.creadas} creadas, ${resultados.actualizadas} actualizadas), ${resultados.fallidas} fallidas`);
       
       return resultados;
     } catch (error) {

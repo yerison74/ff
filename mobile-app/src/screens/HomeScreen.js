@@ -23,9 +23,17 @@ const HomeScreen = ({ navigation }) => {
 
   const cargarObras = async () => {
     try {
-      await obtenerObras();
+      console.log('[HomeScreen] Iniciando carga de obras...');
+      const obras = await obtenerObras();
+      console.log('[HomeScreen] Obras cargadas:', obras.length);
+      
+      // Si no hay obras después de cargar, mostrar mensaje
+      if (obras.length === 0 && !loading) {
+        console.log('[HomeScreen] No hay obras disponibles');
+      }
     } catch (error) {
-      Alert.alert('Error', 'No se pudieron cargar las obras');
+      console.error('[HomeScreen] Error al cargar obras:', error);
+      Alert.alert('Error', 'No se pudieron cargar las obras. La app usará datos simulados.');
     }
   };
 
@@ -96,12 +104,36 @@ const HomeScreen = ({ navigation }) => {
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#42A5F5" />
         <Text style={styles.loadingText}>Cargando obras...</Text>
+        {error && (
+          <Text style={styles.errorText}>Error: {error}</Text>
+        )}
+        <Text style={styles.loadingSubtext}>Si tarda más de 8 segundos, la app usará datos simulados</Text>
+      </View>
+    );
+  }
+  
+  // Si no hay obras pero tampoco está cargando, mostrar mensaje
+  if (!loading && obras.length === 0) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.emptyText}>No hay obras disponibles</Text>
+        <TouchableOpacity 
+          style={styles.retryButton}
+          onPress={cargarObras}
+        >
+          <Text style={styles.retryButtonText}>Reintentar</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
+      {/* Banner de solo lectura */}
+      <View style={styles.readOnlyBanner}>
+        <Text style={styles.readOnlyText}>📱 Modo Consulta - Solo Lectura</Text>
+      </View>
+      
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.searchInput}
@@ -147,6 +179,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f5f5',
   },
+  readOnlyBanner: {
+    backgroundColor: '#E3F2FD',
+    padding: 10,
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#BBDEFB',
+  },
+  readOnlyText: {
+    color: '#1976D2',
+    fontSize: 13,
+    fontWeight: '500',
+  },
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -155,6 +199,14 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     color: '#666',
+    fontSize: 16,
+  },
+  loadingSubtext: {
+    marginTop: 10,
+    color: '#999',
+    fontSize: 12,
+    textAlign: 'center',
+    paddingHorizontal: 20,
   },
   searchContainer: {
     padding: 16,
@@ -230,6 +282,18 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     color: '#999',
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: '#42A5F5',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
 

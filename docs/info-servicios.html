@@ -1,0 +1,633 @@
+<!DOCTYPE html><html><head><title></title><meta charset="utf-8"><style>* {
+	box-sizing: border-box;
+}
+
+html {
+	font-size: 100%;
+}
+
+body {
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell',
+		'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+	line-height: 1.6;
+	font-size: 0.6875em; /* 11 pt */
+	color: #111;
+	margin: 0;
+}
+
+body > :first-child {
+	padding-top: 0;
+	margin-top: 0;
+}
+
+body > :last-child {
+	margin-bottom: 0;
+	padding-bottom: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	margin: 0;
+	padding: 0.5em 0 0.25em;
+}
+
+h5,
+h6 {
+	padding: 0;
+}
+
+h5 {
+	font-size: 1em;
+}
+
+h6 {
+	font-size: 0.875em;
+	text-transform: uppercase;
+}
+
+p {
+	margin: 0.25em 0 1em;
+}
+
+blockquote {
+	margin: 0.5em 0 1em;
+	padding-left: 0.5em;
+	padding-right: 1em;
+	border-left: 4px solid gainsboro;
+	font-style: italic;
+}
+
+ul,
+ol {
+	margin: 0;
+	margin-left: 1em;
+	padding: 0 1.5em 0.5em;
+}
+
+pre {
+	white-space: pre-wrap;
+}
+
+h1 code,
+h2 code,
+h3 code,
+h4 code,
+h5 code,
+h6 code,
+p code,
+li code,
+pre code {
+	background-color: #f8f8f8;
+	padding: 0.1em 0.375em;
+	border: 1px solid #f8f8f8;
+	border-radius: 0.25em;
+	font-family: monospace;
+	font-size: 1.2em;
+}
+
+pre code {
+	display: block;
+	padding: 0.5em;
+}
+
+.page-break {
+	page-break-after: always;
+}
+
+img {
+	max-width: 100%;
+	margin: 1em 0;
+}
+
+table {
+	border-spacing: 0;
+	border-collapse: collapse;
+	display: block;
+	margin: 0 0 1em;
+	width: 100%;
+	overflow: auto;
+}
+
+table th,
+table td {
+	padding: 0.5em 1em;
+	border: 1px solid gainsboro;
+}
+
+table th {
+	font-weight: 600;
+}
+
+table tr {
+	background-color: white;
+	border-top: 1px solid gainsboro;
+}
+
+table tr:nth-child(2n) {
+	background-color: whitesmoke;
+}
+/*# sourceURL=C:\Users\drodr\AppData\Local\npm-cache\_npx\55158e48eb5c59f7\node_modules\md-to-pdf\markdown.css*/</style><style>pre code.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 1em
+}
+code.hljs {
+  padding: 3px 5px
+}
+/*!
+  Theme: GitHub
+  Description: Light theme as seen on github.com
+  Author: github.com
+  Maintainer: @Hirse
+  Updated: 2021-05-15
+
+  Outdated base version: https://github.com/primer/github-syntax-light
+  Current colors taken from GitHub's CSS
+*/
+.hljs {
+  color: #24292e;
+  background: #ffffff
+}
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  /* prettylights-syntax-keyword */
+  color: #d73a49
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-title.function_ {
+  /* prettylights-syntax-entity */
+  color: #6f42c1
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  /* prettylights-syntax-constant */
+  color: #005cc5
+}
+.hljs-regexp,
+.hljs-string,
+.hljs-meta .hljs-string {
+  /* prettylights-syntax-string */
+  color: #032f62
+}
+.hljs-built_in,
+.hljs-symbol {
+  /* prettylights-syntax-variable */
+  color: #e36209
+}
+.hljs-comment,
+.hljs-code,
+.hljs-formula {
+  /* prettylights-syntax-comment */
+  color: #6a737d
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-tag,
+.hljs-selector-pseudo {
+  /* prettylights-syntax-entity-tag */
+  color: #22863a
+}
+.hljs-subst {
+  /* prettylights-syntax-storage-modifier-import */
+  color: #24292e
+}
+.hljs-section {
+  /* prettylights-syntax-markup-heading */
+  color: #005cc5;
+  font-weight: bold
+}
+.hljs-bullet {
+  /* prettylights-syntax-markup-list */
+  color: #735c0f
+}
+.hljs-emphasis {
+  /* prettylights-syntax-markup-italic */
+  color: #24292e;
+  font-style: italic
+}
+.hljs-strong {
+  /* prettylights-syntax-markup-bold */
+  color: #24292e;
+  font-weight: bold
+}
+.hljs-addition {
+  /* prettylights-syntax-markup-inserted */
+  color: #22863a;
+  background-color: #f0fff4
+}
+.hljs-deletion {
+  /* prettylights-syntax-markup-deleted */
+  color: #b31d28;
+  background-color: #ffeef0
+}
+.hljs-char.escape_,
+.hljs-link,
+.hljs-params,
+.hljs-property,
+.hljs-punctuation,
+.hljs-tag {
+  /* purposely ignored */
+  
+}/*# sourceURL=C:\Users\drodr\AppData\Local\npm-cache\_npx\55158e48eb5c59f7\node_modules\highlight.js\styles\github.css*/</style></head>
+	<body class="">
+		<h1 id="informe-de-servicios-de-hosting">Informe de Servicios de Hosting</h1>
+<h2 id="sistema-de-gestión-de-mantenimientos---mantenimientoapp">Sistema de Gestión de Mantenimientos - MantenimientoApp</h2>
+<p><strong>Fecha:</strong> $(Get-Date -Format "dd/MM/yyyy")<br><strong>Proyecto:</strong> MantenimientoApp<br><strong>Tráfico estimado:</strong> Máximo 100 usuarios por día<br><strong>Arquitectura:</strong> Frontend React + Backend API + App Móvil (futuro)</p>
+<hr>
+<h2 id="1-resumen-ejecutivo">1. Resumen Ejecutivo</h2>
+<p>Este documento presenta un análisis de las opciones de hosting disponibles para el despliegue del Sistema de Gestión de Mantenimientos, considerando los siguientes requisitos:</p>
+<ul>
+<li><strong>Tráfico:</strong> Máximo 100 usuarios por día</li>
+<li><strong>Arquitectura:</strong> <ul>
+<li>Frontend: Aplicación React (web-admin)</li>
+<li>Backend: API REST (Node.js)</li>
+<li>Futuro: App móvil que abrirá la web embebida (WebView)</li>
+</ul>
+</li>
+<li><strong>Requisitos:</strong> Solución económica y fácil de implementar</li>
+<li><strong>Consideraciones:</strong> La app móvil requerirá acceso a la web sin salir de la aplicación</li>
+</ul>
+<hr>
+<h2 id="2-arquitectura-recomendada">2. Arquitectura Recomendada</h2>
+<h3 id="21-separación-frontendbackend">2.1 Separación Frontend/Backend</h3>
+<p>Se recomienda mantener una arquitectura separada entre frontend y backend por las siguientes razones:</p>
+<ol>
+<li><strong>Escalabilidad independiente:</strong> Permite escalar cada componente según sus necesidades</li>
+<li><strong>Despliegue independiente:</strong> Facilita actualizaciones sin afectar el otro componente</li>
+<li><strong>Optimización de costos:</strong> Permite elegir el servicio más adecuado para cada parte</li>
+<li><strong>Compatibilidad móvil:</strong> La app móvil puede consumir la misma API que la web</li>
+</ol>
+<h3 id="22-diagrama-de-arquitectura">2.2 Diagrama de Arquitectura</h3>
+<pre><code>┌─────────────────┐
+│   App Móvil     │
+│   (Futuro)      │
+└────────┬────────┘
+         │
+         ├─────────────────┐
+         │                 │
+         ▼                 ▼
+┌─────────────────┐  ┌──────────────┐
+│   Frontend      │  │   Backend    │
+│   (React)       │  │   (API)      │
+│   Vercel/       │  │   Render/    │
+│   Netlify       │  │   Railway    │
+└─────────────────┘  └──────────────┘
+</code></pre>
+<hr>
+<h2 id="3-opciones-de-hosting-para-frontend">3. Opciones de Hosting para Frontend</h2>
+<h3 id="31-vercel-recomendado">3.1 Vercel (Recomendado)</h3>
+<p><strong>Descripción:</strong> Plataforma especializada en aplicaciones frontend con despliegue automático desde Git.</p>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Plan gratuito generoso (100GB bandwidth/mes)</li>
+<li>✅ Despliegue automático desde GitHub/GitLab/Bitbucket</li>
+<li>✅ HTTPS y dominio personalizado incluidos</li>
+<li>✅ CDN global para carga rápida</li>
+<li>✅ Optimización automática de React</li>
+<li>✅ Preview deployments para cada PR</li>
+<li>✅ Excelente para WebViews en apps móviles</li>
+</ul>
+<p><strong>Limitaciones:</strong></p>
+<ul>
+<li>Solo para frontend estático (SPA)</li>
+<li>No incluye base de datos</li>
+</ul>
+<p><strong>Precio:</strong> Gratis (hasta 100GB/mes)<br><strong>Plan recomendado:</strong> Free tier es suficiente para 100 usuarios/día</p>
+<p><strong>URL:</strong> <a href="https://vercel.com">https://vercel.com</a></p>
+<hr>
+<h3 id="32-netlify">3.2 Netlify</h3>
+<p><strong>Descripción:</strong> Similar a Vercel, enfocado en aplicaciones estáticas y JAMstack.</p>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Plan gratuito con 100GB bandwidth/mes</li>
+<li>✅ Despliegue continuo desde Git</li>
+<li>✅ HTTPS automático</li>
+<li>✅ CDN global</li>
+<li>✅ Funciones serverless incluidas (útil para futuras expansiones)</li>
+<li>✅ Formularios y autenticación integrados</li>
+</ul>
+<p><strong>Limitaciones:</strong></p>
+<ul>
+<li>Similar a Vercel, solo frontend estático</li>
+</ul>
+<p><strong>Precio:</strong> Gratis (hasta 100GB/mes)<br><strong>Plan recomendado:</strong> Free tier</p>
+<p><strong>URL:</strong> <a href="https://netlify.com">https://netlify.com</a></p>
+<hr>
+<h3 id="33-cloudflare-pages">3.3 Cloudflare Pages</h3>
+<p><strong>Descripción:</strong> Servicio de hosting estático de Cloudflare con CDN integrado.</p>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Plan gratuito ilimitado (bandwidth)</li>
+<li>✅ CDN global de Cloudflare (muy rápido)</li>
+<li>✅ Despliegue desde Git</li>
+<li>✅ Workers para funciones serverless</li>
+<li>✅ Excelente rendimiento global</li>
+</ul>
+<p><strong>Limitaciones:</strong></p>
+<ul>
+<li>Solo frontend estático</li>
+</ul>
+<p><strong>Precio:</strong> Gratis (bandwidth ilimitado)<br><strong>Plan recomendado:</strong> Free tier</p>
+<p><strong>URL:</strong> <a href="https://pages.cloudflare.com">https://pages.cloudflare.com</a></p>
+<hr>
+<h2 id="4-opciones-de-hosting-para-backendapi">4. Opciones de Hosting para Backend/API</h2>
+<h3 id="41-render-recomendado">4.1 Render (Recomendado)</h3>
+<p><strong>Descripción:</strong> Plataforma moderna que soporta aplicaciones Node.js, Python, Docker, etc.</p>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Plan gratuito disponible (con limitaciones)</li>
+<li>✅ Despliegue automático desde Git</li>
+<li>✅ HTTPS incluido</li>
+<li>✅ Base de datos PostgreSQL gratuita (hasta 90 días, luego $7/mes)</li>
+<li>✅ Auto-sleep después de 15 min de inactividad (gratis)</li>
+<li>✅ Fácil escalado cuando sea necesario</li>
+<li>✅ Logs y monitoreo incluidos</li>
+</ul>
+<p><strong>Limitaciones:</strong></p>
+<ul>
+<li>El plan gratuito se "duerme" después de inactividad (primera petición tarda ~30s)</li>
+<li>Para producción 24/7, plan de pago requerido ($7/mes mínimo)</li>
+</ul>
+<p><strong>Precio:</strong> </p>
+<ul>
+<li>Gratis (con sleep automático)</li>
+<li>Starter: $7/mes (sin sleep, 512MB RAM)</li>
+</ul>
+<p><strong>Plan recomendado:</strong> Para 100 usuarios/día, el plan Starter ($7/mes) es ideal</p>
+<p><strong>URL:</strong> <a href="https://render.com">https://render.com</a></p>
+<hr>
+<h3 id="42-railway">4.2 Railway</h3>
+<p><strong>Descripción:</strong> Plataforma de despliegue simplificada con pricing basado en uso.</p>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Muy fácil de usar</li>
+<li>✅ Despliegue desde Git</li>
+<li>✅ Base de datos PostgreSQL incluida</li>
+<li>✅ Variables de entorno fáciles de gestionar</li>
+<li>✅ Logs en tiempo real</li>
+<li>✅ Pricing transparente ($5 crédito gratis/mes)</li>
+</ul>
+<p><strong>Limitaciones:</strong></p>
+<ul>
+<li>Pricing basado en uso (puede variar)</li>
+<li>Menos predecible que planes fijos</li>
+</ul>
+<p><strong>Precio:</strong> </p>
+<ul>
+<li>$5 crédito gratis/mes</li>
+<li>Aproximadamente $5-10/mes para uso básico</li>
+</ul>
+<p><strong>Plan recomendado:</strong> Starter plan</p>
+<p><strong>URL:</strong> <a href="https://railway.app">https://railway.app</a></p>
+<hr>
+<h3 id="43-flyio">4.3 Fly.io</h3>
+<p><strong>Descripción:</strong> Plataforma global para aplicaciones con despliegue cercano a usuarios.</p>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Plan gratuito generoso</li>
+<li>✅ Despliegue global (múltiples regiones)</li>
+<li>✅ Excelente para APIs que necesitan baja latencia</li>
+<li>✅ Soporte para Docker</li>
+<li>✅ Base de datos PostgreSQL disponible</li>
+</ul>
+<p><strong>Limitaciones:</strong></p>
+<ul>
+<li>Configuración ligeramente más compleja</li>
+<li>Pricing puede escalar con uso</li>
+</ul>
+<p><strong>Precio:</strong> </p>
+<ul>
+<li>Gratis (3 VMs compartidas)</li>
+<li>Aproximadamente $5-15/mes para producción</li>
+</ul>
+<p><strong>URL:</strong> <a href="https://fly.io">https://fly.io</a></p>
+<hr>
+<h3 id="44-heroku-alternativa">4.4 Heroku (Alternativa)</h3>
+<p><strong>Descripción:</strong> Plataforma PaaS tradicional, aunque ya no tiene plan gratuito.</p>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Muy establecido y confiable</li>
+<li>✅ Fácil de usar</li>
+<li>✅ Add-ons disponibles</li>
+</ul>
+<p><strong>Limitaciones:</strong></p>
+<ul>
+<li>❌ Ya no tiene plan gratuito</li>
+<li>Precio mínimo: $5-7/mes por dyno</li>
+</ul>
+<p><strong>Precio:</strong> Desde $5/mes<br><strong>Plan recomendado:</strong> Eco Dyno ($5/mes)</p>
+<p><strong>URL:</strong> <a href="https://heroku.com">https://heroku.com</a></p>
+<hr>
+<h2 id="5-recomendación-final">5. Recomendación Final</h2>
+<h3 id="51-configuración-recomendada">5.1 Configuración Recomendada</h3>
+<p><strong>Frontend (React):</strong></p>
+<ul>
+<li><strong>Servicio:</strong> Vercel</li>
+<li><strong>Plan:</strong> Free tier</li>
+<li><strong>Costo:</strong> $0/mes</li>
+<li><strong>Razón:</strong> Mejor experiencia de desarrollo, despliegue automático, excelente para WebViews</li>
+</ul>
+<p><strong>Backend (API):</strong></p>
+<ul>
+<li><strong>Servicio:</strong> Render</li>
+<li><strong>Plan:</strong> Starter ($7/mes) o Free (con sleep)</li>
+<li><strong>Costo:</strong> $0-7/mes</li>
+<li><strong>Razón:</strong> Balance perfecto entre facilidad, precio y funcionalidad</li>
+</ul>
+<p><strong>Costo Total Estimado:</strong> $0-7/mes</p>
+<h3 id="52-alternativa-económica-todo-gratis">5.2 Alternativa Económica (Todo Gratis)</h3>
+<p>Si se requiere mantener costos en $0:</p>
+<ul>
+<li><strong>Frontend:</strong> Vercel (Free)</li>
+<li><strong>Backend:</strong> Render (Free) - aceptando el sleep de 15 min</li>
+<li><strong>Nota:</strong> La primera petición después del sleep puede tardar ~30 segundos</li>
+</ul>
+<h3 id="53-alternativa-premium-máxima-confiabilidad">5.3 Alternativa Premium (Máxima Confiabilidad)</h3>
+<p>Si se requiere máxima disponibilidad:</p>
+<ul>
+<li><strong>Frontend:</strong> Vercel (Free) o Cloudflare Pages (Free)</li>
+<li><strong>Backend:</strong> Render Starter ($7/mes) o Railway ($5-10/mes)</li>
+<li><strong>Base de datos:</strong> Render PostgreSQL ($7/mes) o Railway incluida</li>
+<li><strong>Costo Total:</strong> $7-17/mes</li>
+</ul>
+<hr>
+<h2 id="6-consideraciones-para-app-móvil">6. Consideraciones para App Móvil</h2>
+<h3 id="61-webview-integration">6.1 WebView Integration</h3>
+<p>Cuando la app móvil abra la web en un WebView, es importante considerar:</p>
+<ol>
+<li><strong>HTTPS obligatorio:</strong> Todos los servicios recomendados incluyen HTTPS</li>
+<li><strong>CORS configurado:</strong> El backend debe permitir requests desde el dominio del frontend</li>
+<li><strong>Rendimiento:</strong> Vercel/Netlify/Cloudflare Pages ofrecen CDN global para carga rápida</li>
+<li><strong>Variables de entorno:</strong> Configurar la URL de la API en el frontend para producción</li>
+</ol>
+<h3 id="62-configuración-de-cors">6.2 Configuración de CORS</h3>
+<p>El backend debe configurar CORS para permitir:</p>
+<ul>
+<li>Requests desde el dominio del frontend (ej: <code>https://tu-app.vercel.app</code>)</li>
+<li>Requests desde la app móvil (si hace requests directos a la API)</li>
+</ul>
+<p>Ejemplo de configuración:</p>
+<pre><code class="hljs javascript">app.<span class="hljs-title function_">use</span>(<span class="hljs-title function_">cors</span>({
+  <span class="hljs-attr">origin</span>: [
+    <span class="hljs-string">'https://tu-app.vercel.app'</span>,
+    <span class="hljs-string">'capacitor://localhost'</span>, <span class="hljs-comment">// Para Capacitor</span>
+    <span class="hljs-string">'ionic://localhost'</span>      <span class="hljs-comment">// Para Ionic</span>
+  ],
+  <span class="hljs-attr">credentials</span>: <span class="hljs-literal">true</span>
+}));
+</code></pre>
+<hr>
+<h2 id="7-plan-de-implementación">7. Plan de Implementación</h2>
+<h3 id="71-fase-1-preparación">7.1 Fase 1: Preparación</h3>
+<ol>
+<li><p><strong>Configurar variables de entorno:</strong></p>
+<ul>
+<li>Crear archivo <code>.env.production</code> en frontend con URL de API</li>
+<li>Configurar variables en backend (puerto, base de datos, etc.)</li>
+</ul>
+</li>
+<li><p><strong>Optimizar build:</strong></p>
+<ul>
+<li>Asegurar que <code>npm run build</code> genera archivos optimizados</li>
+<li>Verificar que todas las rutas están configuradas correctamente</li>
+</ul>
+</li>
+<li><p><strong>Configurar CORS en backend:</strong></p>
+<ul>
+<li>Permitir dominio del frontend</li>
+<li>Permitir requests desde app móvil</li>
+</ul>
+</li>
+</ol>
+<h3 id="72-fase-2-despliegue-backend">7.2 Fase 2: Despliegue Backend</h3>
+<ol>
+<li>Crear cuenta en Render</li>
+<li>Conectar repositorio Git</li>
+<li>Configurar:<ul>
+<li>Build command: <code>npm install &amp;&amp; npm run build</code> (si aplica)</li>
+<li>Start command: <code>node src/server.js</code> (o el comando apropiado)</li>
+<li>Variables de entorno</li>
+</ul>
+</li>
+<li>Obtener URL de la API (ej: <code>https://tu-api.onrender.com</code>)</li>
+</ol>
+<h3 id="73-fase-3-despliegue-frontend">7.3 Fase 3: Despliegue Frontend</h3>
+<ol>
+<li>Crear cuenta en Vercel</li>
+<li>Conectar repositorio Git</li>
+<li>Configurar:<ul>
+<li>Framework preset: React</li>
+<li>Build command: <code>npm run build</code></li>
+<li>Output directory: <code>build</code> (o <code>dist</code>)</li>
+<li>Variables de entorno: <code>REACT_APP_API_URL=https://tu-api.onrender.com</code></li>
+</ul>
+</li>
+<li>Desplegar y obtener URL (ej: <code>https://tu-app.vercel.app</code>)</li>
+</ol>
+<h3 id="74-fase-4-configuración-final">7.4 Fase 4: Configuración Final</h3>
+<ol>
+<li>Actualizar CORS en backend con URL del frontend</li>
+<li>Probar acceso desde navegador</li>
+<li>Probar acceso desde app móvil (cuando esté lista)</li>
+<li>Configurar dominio personalizado (opcional)</li>
+</ol>
+<hr>
+<h2 id="8-checklist-de-despliegue">8. Checklist de Despliegue</h2>
+<h3 id="backend">Backend</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Código en repositorio Git</li>
+<li><input disabled="" type="checkbox"> Variables de entorno documentadas</li>
+<li><input disabled="" type="checkbox"> CORS configurado correctamente</li>
+<li><input disabled="" type="checkbox"> Base de datos configurada (si aplica)</li>
+<li><input disabled="" type="checkbox"> Logs funcionando</li>
+<li><input disabled="" type="checkbox"> Health check endpoint implementado</li>
+</ul>
+<h3 id="frontend">Frontend</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Build de producción funcionando localmente</li>
+<li><input disabled="" type="checkbox"> Variables de entorno configuradas</li>
+<li><input disabled="" type="checkbox"> URL de API configurada para producción</li>
+<li><input disabled="" type="checkbox"> Rutas funcionando correctamente</li>
+<li><input disabled="" type="checkbox"> Assets cargando correctamente</li>
+</ul>
+<h3 id="general">General</h3>
+<ul>
+<li><input disabled="" type="checkbox"> HTTPS habilitado en ambos servicios</li>
+<li><input disabled="" type="checkbox"> Dominio personalizado configurado (opcional)</li>
+<li><input disabled="" type="checkbox"> Monitoreo básico configurado</li>
+<li><input disabled="" type="checkbox"> Backup de base de datos configurado (si aplica)</li>
+</ul>
+<hr>
+<h2 id="9-monitoreo-y-mantenimiento">9. Monitoreo y Mantenimiento</h2>
+<h3 id="91-métricas-a-monitorear">9.1 Métricas a Monitorear</h3>
+<ul>
+<li><strong>Uptime:</strong> Disponibilidad del servicio</li>
+<li><strong>Tiempo de respuesta:</strong> Latencia de API</li>
+<li><strong>Errores:</strong> Tasa de errores 4xx/5xx</li>
+<li><strong>Tráfico:</strong> Número de requests por día</li>
+<li><strong>Uso de recursos:</strong> CPU, memoria, bandwidth</li>
+</ul>
+<h3 id="92-herramientas-recomendadas">9.2 Herramientas Recomendadas</h3>
+<ul>
+<li><strong>Render Dashboard:</strong> Monitoreo básico incluido</li>
+<li><strong>Vercel Analytics:</strong> Analytics de frontend (opcional, plan Pro)</li>
+<li><strong>Sentry:</strong> Monitoreo de errores (plan gratuito disponible)</li>
+<li><strong>UptimeRobot:</strong> Monitoreo de uptime (gratis hasta 50 monitores)</li>
+</ul>
+<hr>
+<h2 id="10-escalabilidad-futura">10. Escalabilidad Futura</h2>
+<h3 id="101-cuando-superar-100-usuariosdía">10.1 Cuando Superar 100 Usuarios/Día</h3>
+<p>Si el tráfico crece significativamente:</p>
+<ol>
+<li><strong>Frontend:</strong> Vercel Free sigue siendo suficiente hasta ~1000 usuarios/día</li>
+<li><strong>Backend:</strong> Considerar upgrade a plan con más recursos</li>
+<li><strong>Base de datos:</strong> Evaluar migración a base de datos dedicada</li>
+<li><strong>CDN:</strong> Ya está incluido en Vercel/Netlify/Cloudflare</li>
+</ol>
+<h3 id="102-opciones-de-escalamiento">10.2 Opciones de Escalamiento</h3>
+<ul>
+<li><strong>Render:</strong> Plan Standard ($25/mes) con más recursos</li>
+<li><strong>Railway:</strong> Escalamiento automático según uso</li>
+<li><strong>AWS/GCP/Azure:</strong> Para necesidades empresariales (más complejo, más costoso)</li>
+</ul>
+<hr>
+<h2 id="11-conclusión">11. Conclusión</h2>
+<p>Para un proyecto con tráfico estimado de 100 usuarios por día, la combinación <strong>Vercel (Frontend) + Render (Backend)</strong> ofrece:</p>
+<p>✅ <strong>Costo:</strong> $0-7/mes (dependiendo del plan)<br>✅ <strong>Facilidad:</strong> Despliegue automático desde Git<br>✅ <strong>Rendimiento:</strong> CDN global y optimizaciones automáticas<br>✅ <strong>Escalabilidad:</strong> Fácil upgrade cuando sea necesario<br>✅ <strong>Compatibilidad:</strong> Perfecto para integración con app móvil  </p>
+<p>Esta solución es ideal para proyectos que buscan una implementación rápida, económica y profesional sin sacrificar calidad ni rendimiento.</p>
+<hr>
+<h2 id="12-referencias-y-enlaces">12. Referencias y Enlaces</h2>
+<ul>
+<li><strong>Vercel:</strong> <a href="https://vercel.com">https://vercel.com</a></li>
+<li><strong>Netlify:</strong> <a href="https://netlify.com">https://netlify.com</a></li>
+<li><strong>Cloudflare Pages:</strong> <a href="https://pages.cloudflare.com">https://pages.cloudflare.com</a></li>
+<li><strong>Render:</strong> <a href="https://render.com">https://render.com</a></li>
+<li><strong>Railway:</strong> <a href="https://railway.app">https://railway.app</a></li>
+<li><strong>Fly.io:</strong> <a href="https://fly.io">https://fly.io</a></li>
+<li><strong>Heroku:</strong> <a href="https://heroku.com">https://heroku.com</a></li>
+</ul>
+<hr>
+<p><strong>Documento generado para:</strong> MantenimientoApp<br><strong>Versión:</strong> 1.0<br><strong>Última actualización:</strong> $(Get-Date -Format "dd/MM/yyyy")</p>
+
+	
+
+</body></html>

@@ -85,7 +85,16 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
       }
       setValidMessage('Archivo válido.');
     } catch (err: any) {
-      const msg = err?.response?.data?.error || 'El archivo no es válido.';
+      const errorData = err?.response?.data;
+      let msg = errorData?.error || 'El archivo no es válido.';
+      
+      // Si hay detalles, agregarlos al mensaje
+      if (errorData?.detalles && Array.isArray(errorData.detalles)) {
+        msg = errorData.detalles.join('\n');
+      } else if (errorData?.detalles && typeof errorData.detalles === 'string') {
+        msg = errorData.detalles;
+      }
+      
       setError(msg);
       if (onError) onError(err);
     }
@@ -110,7 +119,16 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
     } catch (err: any) {
-      const msg = err?.response?.data?.error || 'Error al subir el archivo';
+      const errorData = err?.response?.data;
+      let msg = errorData?.error || 'Error al subir el archivo';
+      
+      // Si hay detalles, agregarlos al mensaje
+      if (errorData?.detalles && Array.isArray(errorData.detalles)) {
+        msg = errorData.detalles.join('\n');
+      } else if (errorData?.detalles && typeof errorData.detalles === 'string') {
+        msg = errorData.detalles;
+      }
+      
       setError(msg);
       if (onError) onError(err);
     } finally {
@@ -316,7 +334,11 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
         </Stack>
 
         {(uploading || downloading) && <LinearProgress />}
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && (
+          <Alert severity="error" sx={{ whiteSpace: 'pre-line' }}>
+            {error}
+          </Alert>
+        )}
         {validMessage && <Alert severity="success">{validMessage}</Alert>}
 
         <Typography variant="body2" color="text.secondary">

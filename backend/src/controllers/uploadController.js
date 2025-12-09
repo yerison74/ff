@@ -52,7 +52,7 @@ class UploadController {
       if (!req.file) {
         return res.status(400).json({
           success: false,
-          error: 'No se proporcionó ningún archivo'
+          error: 'No se proporcionó ningún archivo. Por favor, seleccione un archivo XML para subir.'
         });
       }
 
@@ -75,6 +75,8 @@ class UploadController {
         data: {
           total: resultado.total,
           exitosas: resultado.exitosas,
+          creadas: resultado.creadas || 0,
+          actualizadas: resultado.actualizadas || 0,
           fallidas: resultado.fallidas,
           errores: resultado.errores
         }
@@ -87,10 +89,11 @@ class UploadController {
         await this.limpiarArchivoTemporal(req.file.path);
       }
 
-      const statusCode = error.message.includes('XML inválido') ? 400 : 500;
+      const statusCode = error.message.includes('XML') || error.message.includes('XML inválido') ? 400 : 500;
       res.status(statusCode).json({
         success: false,
-        error: error.message
+        error: error.message,
+        detalles: error.message.split('\n').filter(line => line.trim() !== '')
       });
     }
   }
@@ -99,70 +102,40 @@ class UploadController {
   async subirArchivoExcel(req, res) {
     try {
       if (!req.file) {
-        return res.status(400).json({ success: false, error: 'No se proporcionó ningún archivo' });
+        return res.status(400).json({ 
+          success: false, 
+          error: 'No se proporcionó ningún archivo. Por favor, seleccione un archivo Excel (.xlsx o .xls) para subir.' 
+        });
       }
 
       logger.info(`Archivo Excel recibido: ${req.file.originalname}`);
 
       // Leer workbook
-      const workbook = XLSX.readFile(req.file.path);
+      let workbook;
+      try {
+        workbook = XLSX.readFile(req.file.path);
+      } catch (error) {
+        throw new Error(`No se pudo leer el archivo Excel. Verifique que el archivo no esté corrupto y que sea un formato válido (.xlsx o .xls). Error: ${error.message}`);
+      }
+
+      if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+        throw new Error('El archivo Excel no contiene hojas. Asegúrese de que el archivo tenga al menos una hoja con datos.');
+      }
+
       const sheetName = workbook.SheetNames[0];
       const sheet = workbook.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
 
-      // Mapear filas a obras
-      const obras = [];
-      for (const row of rows) {
-        const obra = this.mapearFilaExcelAObra(row);
-        if (obra) obras.push(obra);
+      if (!rows || rows.length === 0) {
+        throw new Error(`La hoja "${sheetName}" está vacía. El archivo debe contener al menos una fila de datos (sin contar el encabezado).`);
       }
 
-      if (obras.length === 0) {
-        throw new Error('No se encontraron obras válidas en el archivo Excel');
-      }
-
-      const resultado = await obraService.procesarObrasMasivas(obras);
-
-      // Limpiar archivo temporal
-      await this.limpiarArchivoTemporal(req.file.path);
-
-      res.json({
-        success: true,
-        message: 'Archivo Excel procesado exitosamente',
-        data: {
-          total: obras.length,
-          exitosas: resultado.exitosas,
-          fallidas: resultado.fallidas,
-          errores: resultado.errores
-        }
-      });
-    } catch (error) {
-      logger.error('Error en subirArchivoExcel:', error);
-      if (req.file) {
-        await this.limpiarArchivoTemporal(req.file.path);
-      }
-      res.status(400).json({ success: false, error: error.message });
-    }
-  }
-
-  // Validar archivo Excel sin procesarlo
-  async validarArchivoExcel(req, res) {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ success: false, error: 'No se proporcionó ningún archivo' });
-      }
-
-      // Intentar leer y mapear
-      const workbook = XLSX.readFile(req.file.path);
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-      if (!rows || rows.length === 0) throw new Error('La hoja está vacía');
-
-      // Validar columnas requeridas según DOC_PRUEBA.xlsx
+      // Validar columnas requeridas
       const sample = rows[0];
-      const required = ['PLANTEL', 'NO. CONTRATO', 'ESTATUS DE OBRA'];
+      const required = ['ID', 'PLANTEL', 'NO. CONTRATO', 'ESTATUS DE OBRA'];
       const missing = [];
+      const availableColumns = Object.keys(sample);
+      
       for (const key of required) {
         if (!(key in sample)) {
           missing.push(key);
@@ -170,31 +143,313 @@ class UploadController {
       }
       
       if (missing.length > 0) {
-        throw new Error(`Faltan las columnas requeridas: ${missing.join(', ')}`);
+        const mensaje = `Faltan las siguientes columnas requeridas: ${missing.join(', ')}.\n\n` +
+          `Columnas encontradas: ${availableColumns.length > 0 ? availableColumns.join(', ') : 'Ninguna'}.\n\n` +
+          `Columnas requeridas: ID, PLANTEL, NO. CONTRATO, ESTATUS DE OBRA.\n\n` +
+          `Nota: Los nombres de las columnas deben coincidir exactamente.`;
+        throw new Error(mensaje);
       }
 
-      // Validar que al menos una fila tenga datos válidos
-      let validRows = 0;
-      for (const row of rows) {
+      // Mapear filas a obras y contar problemas
+      const obras = [];
+      const filasOmitidas = [];
+      
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rowNum = i + 2; // +2 porque empieza en 0 y hay encabezado
         const obra = this.mapearFilaExcelAObra(row);
-        if (obra) validRows++;
+        
+        if (obra) {
+          obras.push(obra);
+        } else {
+          // Analizar por qué se omitió
+          let razon = [];
+          const id = row['ID'] || row['ID SIGEDE']; // Aceptar ambos nombres
+          if (!id || id.toString().trim() === '') {
+            razon.push('ID faltante');
+          } else {
+            const idStr = id.toString().trim();
+            const idPattern = /^(OB|MT)-\d{4}$/;
+            if (!idPattern.test(idStr)) {
+              razon.push(`ID inválido: "${idStr}" (debe ser OB-XXXX o MT-XXXX)`);
+            }
+          }
+          if (!row['NO. CONTRATO'] || row['NO. CONTRATO'].toString().trim() === '') {
+            razon.push('NO. CONTRATO faltante');
+          }
+          if (!row['PLANTEL'] || row['PLANTEL'].toString().trim() === '') {
+            razon.push('PLANTEL faltante');
+          }
+          if (!row['ESTATUS DE OBRA'] || row['ESTATUS DE OBRA'].toString().trim() === '') {
+            razon.push('ESTATUS DE OBRA faltante');
+          }
+          
+          if (filasOmitidas.length < 10) { // Mostrar máximo 10 ejemplos
+            filasOmitidas.push({
+              fila: rowNum,
+              razones: razon.join(', ')
+            });
+          }
+        }
+      }
+
+      if (obras.length === 0) {
+        let mensaje = 'No se encontraron obras válidas en el archivo Excel.\n\n';
+        mensaje += `Total de filas en el archivo: ${rows.length}\n`;
+        mensaje += `Filas omitidas: ${rows.length}\n\n`;
+        
+        if (filasOmitidas.length > 0) {
+          mensaje += `Ejemplos de filas omitidas:\n`;
+          filasOmitidas.forEach(f => {
+            mensaje += `- Fila ${f.fila}: ${f.razones}\n`;
+          });
+          mensaje += '\n';
+        }
+        
+        mensaje += `Todas las filas deben tener:\n`;
+        mensaje += `- ID con formato válido (OB-XXXX o MT-XXXX)\n`;
+        mensaje += `- PLANTEL con valor\n`;
+        mensaje += `- NO. CONTRATO con valor\n`;
+        mensaje += `- ESTATUS DE OBRA con valor`;
+        
+        throw new Error(mensaje);
+      }
+
+      const resultado = await obraService.procesarObrasMasivas(obras);
+
+      // Limpiar archivo temporal
+      await this.limpiarArchivoTemporal(req.file.path);
+
+      // Preparar mensaje con detalles
+      let mensaje = 'Archivo Excel procesado exitosamente.';
+      if (filasOmitidas.length > 0) {
+        mensaje += ` Nota: ${rows.length - obras.length} fila(s) fueron omitidas por datos incompletos o inválidos.`;
+      }
+
+      res.json({
+        success: true,
+        message: mensaje,
+        data: {
+          total: rows.length,
+          procesadas: obras.length,
+          omitidas: rows.length - obras.length,
+          exitosas: resultado.exitosas,
+          creadas: resultado.creadas || 0,
+          actualizadas: resultado.actualizadas || 0,
+          fallidas: resultado.fallidas,
+          errores: resultado.errores,
+          ...(filasOmitidas.length > 0 && { filasOmitidas: filasOmitidas.slice(0, 10) })
+        }
+      });
+    } catch (error) {
+      logger.error('Error en subirArchivoExcel:', error);
+      if (req.file) {
+        await this.limpiarArchivoTemporal(req.file.path);
+      }
+      res.status(400).json({ 
+        success: false, 
+        error: error.message,
+        detalles: error.message.split('\n').filter(line => line.trim() !== '')
+      });
+    }
+  }
+
+  // Validar archivo Excel sin procesarlo
+  async validarArchivoExcel(req, res) {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ 
+          success: false, 
+          error: 'No se proporcionó ningún archivo. Por favor, seleccione un archivo Excel (.xlsx o .xls) para subir.' 
+        });
+      }
+
+      // Intentar leer el archivo
+      let workbook;
+      try {
+        workbook = XLSX.readFile(req.file.path);
+      } catch (error) {
+        throw new Error(`No se pudo leer el archivo Excel. Verifique que el archivo no esté corrupto y que sea un formato válido (.xlsx o .xls). Error: ${error.message}`);
+      }
+
+      if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+        throw new Error('El archivo Excel no contiene hojas. Asegúrese de que el archivo tenga al menos una hoja con datos.');
+      }
+
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      
+      if (!rows || rows.length === 0) {
+        throw new Error(`La hoja "${sheetName}" está vacía. El archivo debe contener al menos una fila de datos (sin contar el encabezado).`);
+      }
+
+      // Validar columnas requeridas según DOC_PRUEBA.xlsx
+      const sample = rows[0];
+      const required = ['ID', 'PLANTEL', 'NO. CONTRATO', 'ESTATUS DE OBRA'];
+      const missing = [];
+      const availableColumns = Object.keys(sample);
+      
+      for (const key of required) {
+        if (!(key in sample)) {
+          missing.push(key);
+        }
+      }
+      
+      if (missing.length > 0) {
+        const mensaje = `Faltan las siguientes columnas requeridas: ${missing.join(', ')}.\n\n` +
+          `Columnas encontradas en el archivo: ${availableColumns.length > 0 ? availableColumns.join(', ') : 'Ninguna'}.\n\n` +
+          `Columnas requeridas: ID, PLANTEL, NO. CONTRATO, ESTATUS DE OBRA.\n\n` +
+          `Nota: Los nombres de las columnas deben coincidir exactamente (incluyendo mayúsculas, minúsculas y espacios).`;
+        throw new Error(mensaje);
+      }
+      
+      // Validar IDs: contar problemas
+      let filasConIdValido = 0;
+      let filasSinId = 0;
+      let filasConIdInvalido = 0;
+      const idsInvalidos = [];
+      
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const id = row['ID'] || row['ID SIGEDE']; // Aceptar ambos nombres
+        const rowNum = i + 2; // +2 porque empieza en 0 y hay encabezado
+        
+        if (!id || id.toString().trim() === '') {
+          filasSinId++;
+          continue;
+        }
+        
+        let idStr = id.toString().trim();
+        
+        // Normalizar ID: aceptar OB-XXX, OB-XX, OB-X y normalizarlos a OB-XXXX
+        const idMatch = idStr.match(/^(OB|MT)-(\d+)$/i);
+        if (idMatch) {
+          const prefix = idMatch[1].toUpperCase();
+          const number = idMatch[2];
+          if (number.length <= 4) {
+            idStr = `${prefix}-${number.padStart(4, '0')}`;
+            filasConIdValido++;
+          } else {
+            filasConIdInvalido++;
+            if (idsInvalidos.length < 5) {
+              idsInvalidos.push(`Fila ${rowNum}: "${id.toString().trim()}" (más de 4 dígitos)`);
+            }
+          }
+        } else {
+          filasConIdInvalido++;
+          if (idsInvalidos.length < 5) { // Mostrar máximo 5 ejemplos
+            idsInvalidos.push(`Fila ${rowNum}: "${idStr}" (formato inválido)`);
+          }
+        }
+      }
+      
+      if (filasConIdValido === 0) {
+        let mensaje = 'No se encontraron filas con ID válido.\n\n';
+        mensaje += `Problemas encontrados:\n`;
+        mensaje += `- Filas sin ID: ${filasSinId}\n`;
+        mensaje += `- Filas con ID inválido: ${filasConIdInvalido}\n\n`;
+        
+        if (idsInvalidos.length > 0) {
+          mensaje += `Ejemplos de IDs inválidos:\n${idsInvalidos.join('\n')}\n\n`;
+        }
+        
+        mensaje += `El ID debe tener el formato: OB-XXXX o MT-XXXX\n`;
+        mensaje += `Donde XXXX son exactamente 4 dígitos (ej: OB-0001, OB-1234, MT-0001, MT-9999)`;
+        
+        throw new Error(mensaje);
+      }
+
+      // Validar que al menos una fila tenga datos válidos completos
+      let validRows = 0;
+      let filasInvalidas = [];
+      const problemas = {
+        sinCodigo: 0,
+        sinNombre: 0,
+        sinEstado: 0
+      };
+      
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rowNum = i + 2;
+        
+        const obra = this.mapearFilaExcelAObra(row);
+        if (obra) {
+          validRows++;
+        } else {
+          // Analizar por qué es inválida
+          if (!row['NO. CONTRATO'] || row['NO. CONTRATO'].toString().trim() === '') {
+            problemas.sinCodigo++;
+            if (filasInvalidas.length < 5) {
+              filasInvalidas.push(`Fila ${rowNum}: falta "NO. CONTRATO"`);
+            }
+          }
+          if (!row['PLANTEL'] || row['PLANTEL'].toString().trim() === '') {
+            problemas.sinNombre++;
+            if (filasInvalidas.length < 5) {
+              filasInvalidas.push(`Fila ${rowNum}: falta "PLANTEL"`);
+            }
+          }
+          if (!row['ESTATUS DE OBRA'] || row['ESTATUS DE OBRA'].toString().trim() === '') {
+            problemas.sinEstado++;
+            if (filasInvalidas.length < 5) {
+              filasInvalidas.push(`Fila ${rowNum}: falta "ESTATUS DE OBRA"`);
+            }
+          }
+        }
       }
       
       if (validRows === 0) {
-        throw new Error('No se encontraron filas válidas en el archivo. Verifique que las columnas PLANTEL, NO. CONTRATO y ESTATUS DE OBRA contengan datos.');
+        let mensaje = 'No se encontraron filas válidas en el archivo.\n\n';
+        mensaje += `Problemas encontrados:\n`;
+        if (problemas.sinCodigo > 0) mensaje += `- Filas sin "NO. CONTRATO": ${problemas.sinCodigo}\n`;
+        if (problemas.sinNombre > 0) mensaje += `- Filas sin "PLANTEL": ${problemas.sinNombre}\n`;
+        if (problemas.sinEstado > 0) mensaje += `- Filas sin "ESTATUS DE OBRA": ${problemas.sinEstado}\n\n`;
+        
+        if (filasInvalidas.length > 0) {
+          mensaje += `Ejemplos de filas con problemas:\n${filasInvalidas.join('\n')}\n\n`;
+        }
+        
+        mensaje += `Todas las filas deben tener: ID, PLANTEL, NO. CONTRATO y ESTATUS DE OBRA con valores válidos.`;
+        
+        throw new Error(mensaje);
+      }
+
+      // Advertencias si hay problemas pero también filas válidas
+      let advertencias = [];
+      if (filasSinId > 0) {
+        advertencias.push(`${filasSinId} fila(s) sin ID serán omitidas`);
+      }
+      if (filasConIdInvalido > 0) {
+        advertencias.push(`${filasConIdInvalido} fila(s) con ID inválido serán omitidas`);
+      }
+      const totalInvalidas = rows.length - validRows;
+      if (totalInvalidas > 0 && validRows > 0) {
+        advertencias.push(`${totalInvalidas} fila(s) serán omitidas por datos incompletos`);
       }
 
       await this.limpiarArchivoTemporal(req.file.path);
-      res.json({ 
+      
+      const respuesta = { 
         success: true, 
-        message: `Archivo Excel válido. ${validRows} fila(s) con datos válidos encontrada(s).` 
-      });
+        message: `Archivo Excel válido. ${validRows} fila(s) con datos válidos encontrada(s).`
+      };
+      
+      if (advertencias.length > 0) {
+        respuesta.advertencias = advertencias;
+      }
+      
+      res.json(respuesta);
     } catch (error) {
       logger.error('Error en validarArchivoExcel:', error);
       if (req.file) {
         await this.limpiarArchivoTemporal(req.file.path);
       }
-      res.status(400).json({ success: false, error: error.message });
+      res.status(400).json({ 
+        success: false, 
+        error: error.message,
+        detalles: error.message.split('\n')
+      });
     }
   }
 
@@ -207,12 +462,35 @@ class UploadController {
     };
     
     // Mapeo según estructura de DOC_PRUEBA.xlsx
-    // ID puede estar vacío, se generará automáticamente
+    // ID es OBLIGATORIO y debe venir del archivo
+    // Aceptar tanto "ID" como "ID SIGEDE" como nombre de columna
+    let id = get('ID') || get('ID SIGEDE'); // ID del archivo (OB-0001, MT-0001, etc.)
     const codigo = get('NO. CONTRATO') || '';
     const nombre = get('PLANTEL') || '';
     const estado = get('ESTATUS DE OBRA') || '';
     
-    // Validar campos requeridos
+    // Validar campos requeridos (ID es obligatorio)
+    if (!id || id.trim() === '') {
+      return null; // Omitir filas sin ID
+    }
+    
+    // Normalizar ID: aceptar OB-XXX, OB-XX, OB-X y normalizarlos a OB-XXXX
+    id = id.trim();
+    const idMatch = id.match(/^(OB|MT)-(\d+)$/i);
+    if (!idMatch) {
+      return null; // Omitir filas con ID inválido (debe ser OB-XXXX o MT-XXXX)
+    }
+    
+    const prefix = idMatch[1].toUpperCase(); // OB o MT
+    const number = idMatch[2];
+    
+    // Normalizar a 4 dígitos rellenando con ceros a la izquierda
+    if (number.length > 4) {
+      return null; // No aceptar números con más de 4 dígitos
+    }
+    const normalizedId = `${prefix}-${number.padStart(4, '0')}`;
+    id = normalizedId;
+    
     if (!codigo || !nombre || !estado) {
       return null;
     }
@@ -243,6 +521,7 @@ class UploadController {
     };
     
     return {
+      id: id, // ID normalizado (obligatorio)
       codigo,
       nombre,
       estado,
@@ -304,7 +583,7 @@ class UploadController {
       ];
 
       const example = [{
-        'ID': '',
+        'ID': 'OB-0001', // OBLIGATORIO: Formato OB-XXXX o MT-XXXX
         'PLANTEL': 'AULA INICIAL C.E. EJEMPLO',
         'CONTRATISTA': 'EMPRESA CONTRATISTA SRL',
         'NO. CONTRATO': '0001-2024',
@@ -354,7 +633,7 @@ class UploadController {
 
       res.json({
         success: true,
-        message: 'Archivo XML válido'
+        message: 'Archivo XML válido. El archivo tiene la estructura correcta y puede ser procesado.'
       });
     } catch (error) {
       logger.error('Error en validarArchivoXml:', error);
@@ -366,7 +645,8 @@ class UploadController {
 
       res.status(400).json({
         success: false,
-        error: error.message
+        error: error.message,
+        detalles: error.message.split('\n').filter(line => line.trim() !== '')
       });
     }
   }

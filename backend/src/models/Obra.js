@@ -1,5 +1,6 @@
 const { getDatabase } = require('../utils/database');
 const logger = require('../utils/logger');
+const { generarSiguienteId, determinarTipoId } = require('../utils/idGenerator');
 
 class Obra {
   constructor(data) {
@@ -27,46 +28,70 @@ class Obra {
 
   // Crear nueva obra
   static async create(data) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      const sql = `
-        INSERT INTO obras (
-          codigo, nombre, estado, fecha_inicio, fecha_fin_estimada, responsable, descripcion,
-          provincia, municipio, nivel, no_aula, observacion_legal, observacion_financiero,
-          latitud, longitud, distrito_minerd_sigede, fecha_inauguracion
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `;
-      
-      const params = [
-        data.codigo,
-        data.nombre,
-        data.estado,
-        data.fecha_inicio,
-        data.fecha_fin_estimada,
-        data.responsable,
-        data.descripcion,
-        data.provincia || null,
-        data.municipio || null,
-        data.nivel || null,
-        data.no_aula || null,
-        data.observacion_legal || null,
-        data.observacion_financiero || null,
-        data.latitud || null,
-        data.longitud || null,
-        data.distrito_minerd_sigede || null,
-        data.fecha_inauguracion || null
-      ];
-
-      db.run(sql, params, function(err) {
-        if (err) {
-          logger.error('Error al crear obra:', err);
-          reject(err);
-        } else {
-          logger.info(`Obra creada con ID: ${this.lastID}`);
-          resolve(this.lastID);
+    return new Promise(async (resolve, reject) => {
+      try {
+        // El ID es OBLIGATORIO y debe venir en los datos
+        if (!data.id || data.id.trim() === '') {
+          reject(new Error('El ID es obligatorio y debe venir en los datos. Formato requerido: OB-XXXX o MT-XXXX'));
+          return;
         }
-      });
+        
+        const nuevoId = data.id.trim();
+        
+        // Validar formato del ID (OB-XXXX o MT-XXXX)
+        const idPattern = /^(OB|MT)-\d{4}$/;
+        if (!idPattern.test(nuevoId)) {
+          reject(new Error(`Formato de ID inválido: ${nuevoId}. Debe ser OB-XXXX o MT-XXXX (ej: OB-0001, MT-0001)`));
+          return;
+        }
+        
+        // Nota: La verificación de ID duplicado se hace en el servicio
+        // para permitir que procesarObrasMasivas maneje actualizaciones
+        
+        const db = getDatabase();
+        const sql = `
+          INSERT INTO obras (
+            id, codigo, nombre, estado, fecha_inicio, fecha_fin_estimada, responsable, descripcion,
+            provincia, municipio, nivel, no_aula, observacion_legal, observacion_financiero,
+            latitud, longitud, distrito_minerd_sigede, fecha_inauguracion
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `;
+        
+        const params = [
+          nuevoId,
+          data.codigo,
+          data.nombre,
+          data.estado,
+          data.fecha_inicio,
+          data.fecha_fin_estimada,
+          data.responsable,
+          data.descripcion,
+          data.provincia || null,
+          data.municipio || null,
+          data.nivel || null,
+          data.no_aula || null,
+          data.observacion_legal || null,
+          data.observacion_financiero || null,
+          data.latitud || null,
+          data.longitud || null,
+          data.distrito_minerd_sigede || null,
+          data.fecha_inauguracion || null
+        ];
+
+        db.run(sql, params, function(err) {
+          if (err) {
+            logger.error('Error al crear obra:', err);
+            reject(err);
+          } else {
+            logger.info(`Obra creada con ID: ${nuevoId}`);
+            resolve(nuevoId);
+          }
+        });
+      } catch (error) {
+        logger.error('Error al generar ID para obra:', error);
+        reject(error);
+      }
     });
   }
 
@@ -113,9 +138,9 @@ class Obra {
     const params = [];
 
     if (filters.search) {
-      where += ' AND (LOWER(nombre) LIKE LOWER(?) OR LOWER(codigo) LIKE LOWER(?) OR LOWER(responsable) LIKE LOWER(?) OR LOWER(estado) LIKE LOWER(?) OR LOWER(descripcion) LIKE LOWER(?))';
+      where += ' AND (LOWER(nombre) LIKE LOWER(?) OR LOWER(codigo) LIKE LOWER(?) OR LOWER(responsable) LIKE LOWER(?) OR LOWER(estado) LIKE LOWER(?) OR LOWER(descripcion) LIKE LOWER(?) OR LOWER(id) LIKE LOWER(?))';
       const searchTerm = `%${filters.search}%`;
-      params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
+      params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
     }
 
     if (filters.estado) {
@@ -230,7 +255,7 @@ class Obra {
       const db = getDatabase();
       const sql = `
         UPDATE obras 
-        SET nombre = ?, estado = ?, fecha_inicio = ?, fecha_fin_estimada = ?, 
+        SET codigo = ?, nombre = ?, estado = ?, fecha_inicio = ?, fecha_fin_estimada = ?, 
             responsable = ?, descripcion = ?, provincia = ?, municipio = ?, nivel = ?,
             no_aula = ?, observacion_legal = ?, observacion_financiero = ?,
             latitud = ?, longitud = ?, distrito_minerd_sigede = ?, fecha_inauguracion = ?,
@@ -239,6 +264,7 @@ class Obra {
       `;
       
       const params = [
+        data.codigo !== undefined ? data.codigo : this.codigo,
         data.nombre !== undefined ? data.nombre : this.nombre,
         data.estado !== undefined ? data.estado : this.estado,
         data.fecha_inicio !== undefined ? data.fecha_inicio : this.fecha_inicio,
