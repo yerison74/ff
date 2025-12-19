@@ -16,11 +16,13 @@ import {
   Dashboard,
   Assignment,
   CloudUpload,
-  Settings
+  Settings,
+  FollowTheSigns
 } from '@mui/icons-material';
 import FileUpload from './components/FileUpload';
 import StatsDashboard from './components/StatsDashboard';
 import ObrasTable from './components/ObrasTable';
+import UploadHistory from './components/UploadHistory';
 
 const theme = createTheme({
   palette: {
@@ -105,6 +107,11 @@ function App() {
                 iconPosition="start"
               />
               <Tab 
+                icon={<FollowTheSigns />} 
+                label="Seguimiento Archivos" 
+                iconPosition="start"
+              />
+              <Tab 
                 icon={<Settings />} 
                 label="Configuración" 
                 iconPosition="start"
@@ -135,6 +142,10 @@ function App() {
           </TabPanel>
 
           <TabPanel value={tabValue} index={3}>
+            <UploadHistory />
+          </TabPanel>
+
+          <TabPanel value={tabValue} index={4}>
             <Box>
               <Typography variant="h5" gutterBottom>
                 Configuración del Sistema

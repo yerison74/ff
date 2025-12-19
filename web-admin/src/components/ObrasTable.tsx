@@ -54,7 +54,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
   const [selectedObra, setSelectedObra] = useState<Obra | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   useEffect(() => {
     loadObras();
@@ -118,7 +118,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
     setPage(0);
   };
 
-  const handleMenuClick = (event: React.MouseEvent<HTMLElement>, obraId: string) => {
+  const handleMenuClick = (event: React.MouseEvent<HTMLElement>, obraId: number) => {
     setAnchorEl(event.currentTarget);
     setSelectedId(obraId);
   };
@@ -134,7 +134,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
     handleMenuClose();
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: number) => {
     if (window.confirm('¿Estás seguro de que quieres eliminar esta obra?')) {
       try {
         await mantenimientosAPI.eliminarObra(id);

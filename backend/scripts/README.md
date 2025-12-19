@@ -35,3 +35,6 @@ Este script **elimina permanentemente** todos los datos. Úsalo solo cuando quie
 3. Verifica que los datos se carguen correctamente con los IDs del archivo
 
 
+
+
+

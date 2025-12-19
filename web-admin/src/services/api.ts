@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 
 export interface Obra {
-  id: string; // Formato: "OB-0000" para obras o "MT-0000" para mantenimientos
+  id: number;
   codigo: string;
   nombre: string;
   estado: string;
@@ -32,7 +32,7 @@ export const mantenimientosAPI = {
   obtenerObras: (params: { limit?: number; offset?: number; search?: string; estado?: string; responsable?: string }) =>
     apiClient.get('/api/mantenimientos', { params }) as Promise<AxiosResponse<{ data: Obra[]; count: number }>>,
 
-  eliminarObra: (id: string) => apiClient.delete(`/api/mantenimientos/${id}`),
+  eliminarObra: (id: number) => apiClient.delete(`/api/mantenimientos/${id}`),
 };
 
 export const statsAPI = {
@@ -99,6 +99,9 @@ export const uploadAPI = {
       maxBodyLength: 10 * 1024 * 1024,
     });
   },
+
+  obtenerHistorial: () =>
+    apiClient.get('/api/upload/history') as Promise<AxiosResponse<{ success: boolean; data: any[]; message?: string }>>,
 };
 
 export default apiClient;

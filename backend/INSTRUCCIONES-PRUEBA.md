@@ -38,3 +38,6 @@ El script probará:
 5. Verifica que los IDs sean alfanuméricos (OB-0001, OB-0002, etc.)
 
 
+
+
+

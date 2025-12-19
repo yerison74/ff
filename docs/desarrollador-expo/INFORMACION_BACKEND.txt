@@ -1,0 +1,93 @@
+═══════════════════════════════════════════════════════════════
+  INFORMACIÓN DEL BACKEND PARA DESARROLLADOR
+═══════════════════════════════════════════════════════════════
+
+📍 URL DEL BACKEND
+───────────────────────────────────────────────────────────────
+
+Opción 1: Backend en Vercel (Producción)
+  URL Base: https://[TU-BACKEND].vercel.app/api
+  Health Check: https://[TU-BACKEND].vercel.app/health
+  
+  ⚠️ IMPORTANTE: Reemplaza [TU-BACKEND] con la URL real de Vercel
+  Ejemplo: https://mantenimientos-api.vercel.app/api
+
+
+Opción 2: Backend Local (Desarrollo)
+  URL Base: http://[IP_SERVIDOR]:3001/api
+  Health Check: http://[IP_SERVIDOR]:3001/health
+  
+  ⚠️ IMPORTANTE: Reemplaza [IP_SERVIDOR] con la IP local del servidor
+  Ejemplo: http://192.168.1.100:3001/api
+
+
+═══════════════════════════════════════════════════════════════
+  CONFIGURACIÓN RÁPIDA
+═══════════════════════════════════════════════════════════════
+
+1. Copia el archivo: api.example.js → src/services/api.js
+
+2. Edita la URL en api.js:
+   
+   Para Vercel:
+   const API_BASE_URL = 'https://[TU-BACKEND].vercel.app/api';
+   
+   Para Local:
+   const API_BASE_URL = 'http://[IP_SERVIDOR]:3001/api';
+
+3. Prueba la conexión:
+   import { probarConexion } from './services/api';
+   probarConexion();
+
+
+═══════════════════════════════════════════════════════════════
+  ENDPOINTS PRINCIPALES
+═══════════════════════════════════════════════════════════════
+
+GET  /mantenimientos              - Lista de obras
+GET  /mantenimientos/:id          - Obra por ID
+GET  /mantenimientos/search?q=    - Buscar obras
+GET  /stats/dashboard             - Estadísticas
+GET  /stats/proximas-inaugurar    - Obras próximas
+GET  /health                      - Health check (sin /api)
+
+
+═══════════════════════════════════════════════════════════════
+  DOCUMENTACIÓN COMPLETA
+═══════════════════════════════════════════════════════════════
+
+📖 README.md              - Guía de inicio rápido
+🔌 GUIA_CONEXION.md       - Configuración detallada
+📚 API_DOCUMENTACION.md   - Todos los endpoints
+💻 EJEMPLOS_CODIGO.md     - Ejemplos prácticos
+⚙️  CONFIGURACION.md       - Configuración avanzada
+📄 api.example.js         - Archivo de ejemplo
+
+
+═══════════════════════════════════════════════════════════════
+  VERIFICACIÓN RÁPIDA
+═══════════════════════════════════════════════════════════════
+
+1. Health Check:
+   curl https://[TU-BACKEND].vercel.app/health
+   O abre en navegador
+
+2. Desde tu app:
+   const response = await api.get('/mantenimientos?limit=1');
+   console.log(response.data);
+
+
+═══════════════════════════════════════════════════════════════
+  CONTACTO
+═══════════════════════════════════════════════════════════════
+
+Si tienes problemas:
+1. Revisa la documentación en esta carpeta
+2. Verifica que el backend esté accesible
+3. Contacta al administrador del backend
+
+═══════════════════════════════════════════════════════════════
+
+
+
+
