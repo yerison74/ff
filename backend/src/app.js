@@ -12,6 +12,7 @@ const errorHandler = require('./middleware/errorHandler');
 const mantenimientosRoutes = require('./routes/mantenimientos');
 const uploadRoutes = require('./routes/upload');
 const statsRoutes = require('./routes/stats');
+const tramitesRoutes = require('./routes/tramites');
 
 const app = express();
 
@@ -73,6 +74,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/api/mantenimientos', mantenimientosRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/tramites', tramitesRoutes);
 
 // Ruta de health check
 app.get('/health', (req, res) => {
@@ -92,6 +94,7 @@ app.get('/', (req, res) => {
       mantenimientos: '/api/mantenimientos',
       upload: '/api/upload',
       stats: '/api/stats',
+      tramites: '/api/tramites',
       health: '/health'
     }
   });

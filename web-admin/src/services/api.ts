@@ -104,6 +104,70 @@ export const uploadAPI = {
     apiClient.get('/api/upload/history') as Promise<AxiosResponse<{ success: boolean; data: any[]; message?: string }>>,
 };
 
+// Trámites API
+export interface Tramite {
+  id: string;
+  titulo: string;
+  nombre_destinatario: string;
+  area_destinatario: string;
+  area_destino_final: string;
+  fecha_creacion: string;
+  estado: 'en_transito' | 'recibido' | 'procesado' | 'completado';
+  codigo_barras?: string;
+  archivo_pdf?: string | null;
+  nombre_archivo?: string;
+}
+
+export interface MovimientoTramite {
+  id: number;
+  tramite_id: string;
+  area_origen: string;
+  area_destino: string;
+  fecha_movimiento: string;
+  observaciones?: string;
+  usuario?: string;
+}
+
+export const tramitesAPI = {
+  obtenerTramites: (params?: { search?: string; estado?: string; area?: string; limit?: number; offset?: number }) =>
+    apiClient.get('/api/tramites', { params }) as Promise<AxiosResponse<{ data: Tramite[]; count: number }>>,
+
+  obtenerTramitePorId: (id: string) =>
+    apiClient.get(`/api/tramites/${id}`) as Promise<AxiosResponse<{ data: Tramite }>>,
+
+  crearTramite: (tramite: {
+    titulo: string;
+    nombre_destinatario: string;
+    area_destinatario: string;
+    area_destino_final: string;
+  }) =>
+    apiClient.post('/api/tramites', tramite) as Promise<AxiosResponse<{ data: Tramite }>>,
+
+  crearTramiteConArchivo: (formData: FormData) =>
+    apiClient.post('/api/tramites', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      maxBodyLength: 10 * 1024 * 1024,
+    }) as Promise<AxiosResponse<{ data: Tramite }>>,
+
+  actualizarTramite: (id: string, tramite: Partial<Tramite>) =>
+    apiClient.put(`/api/tramites/${id}`, tramite) as Promise<AxiosResponse<{ data: Tramite }>>,
+
+  eliminarTramite: (id: string) =>
+    apiClient.delete(`/api/tramites/${id}`) as Promise<AxiosResponse<{ success: boolean }>>,
+
+  obtenerHistorialTramite: (id: string) =>
+    apiClient.get(`/api/tramites/${id}/historial`) as Promise<AxiosResponse<{ data: MovimientoTramite[] }>>,
+
+  registrarMovimiento: (id: string, movimiento: {
+    area_origen: string;
+    area_destino: string;
+    observaciones?: string;
+    usuario?: string;
+    actualizar_estado?: string;
+  }) =>
+    apiClient.post(`/api/tramites/${id}/movimiento`, movimiento) as Promise<AxiosResponse<{ data: MovimientoTramite }>>,
+};
+
 export default apiClient;
 
 

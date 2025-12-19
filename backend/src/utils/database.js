@@ -87,13 +87,77 @@ function createTables() {
               }
             });
 
+            // Crear tablas de trámites
+            const createTramitesTable = `
+              CREATE TABLE IF NOT EXISTS tramites (
+                id VARCHAR(50) PRIMARY KEY,
+                titulo VARCHAR(255) NOT NULL,
+                nombre_destinatario VARCHAR(255) NOT NULL,
+                area_destinatario VARCHAR(100) NOT NULL,
+                area_destino_final VARCHAR(100) NOT NULL,
+                estado VARCHAR(50) DEFAULT 'en_transito',
+                codigo_barras VARCHAR(50),
+                archivo_pdf VARCHAR(255),
+                nombre_archivo VARCHAR(255),
+                fecha_creacion DATETIME DEFAULT CURRENT_TIMESTAMP,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+              )
+            `;
+
+            const createMovimientosTable = `
+              CREATE TABLE IF NOT EXISTS movimientos_tramites (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tramite_id VARCHAR(50) NOT NULL,
+                area_origen VARCHAR(100) NOT NULL,
+                area_destino VARCHAR(100) NOT NULL,
+                fecha_movimiento DATETIME DEFAULT CURRENT_TIMESTAMP,
+                observaciones TEXT,
+                usuario VARCHAR(100),
+                FOREIGN KEY (tramite_id) REFERENCES tramites (id)
+              )
+            `;
+
+            db.run(createTramitesTable, (err) => {
+              if (err) {
+                logger.error('Error al crear tabla tramites:', err);
+                reject(err);
+              } else {
+                logger.info('Tabla tramites creada/verificada');
+                db.run(createMovimientosTable, (err) => {
+                  if (err) {
+                    logger.error('Error al crear tabla movimientos_tramites:', err);
+                    reject(err);
+                  } else {
+                    logger.info('Tabla movimientos_tramites creada/verificada');
+                  }
+                });
+              }
+            });
+
             db.run(createIndices, (err) => {
               if (err) {
                 logger.error('Error al crear índices:', err);
                 reject(err);
               } else {
                 logger.info('Índices creados/verificados');
-                resolve();
+                
+                // Crear índices para trámites
+                const createTramitesIndices = `
+                  CREATE INDEX IF NOT EXISTS idx_tramites_id ON tramites(id);
+                  CREATE INDEX IF NOT EXISTS idx_tramites_estado ON tramites(estado);
+                  CREATE INDEX IF NOT EXISTS idx_tramites_area_destinatario ON tramites(area_destinatario);
+                  CREATE INDEX IF NOT EXISTS idx_movimientos_tramite_id ON movimientos_tramites(tramite_id);
+                `;
+                
+                db.run(createTramitesIndices, (err) => {
+                  if (err) {
+                    logger.error('Error al crear índices de trámites:', err);
+                  } else {
+                    logger.info('Índices de trámites creados/verificados');
+                  }
+                  resolve();
+                });
               }
             });
           }).catch(reject);

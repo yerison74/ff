@@ -22,7 +22,7 @@ import {
 import FileUpload from './components/FileUpload';
 import StatsDashboard from './components/StatsDashboard';
 import ObrasTable from './components/ObrasTable';
-import UploadHistory from './components/UploadHistory';
+import TramiteHistory from './components/UploadHistory';
 
 const theme = createTheme({
   palette: {
@@ -108,7 +108,7 @@ function App() {
               />
               <Tab 
                 icon={<FollowTheSigns />} 
-                label="Seguimiento Archivos" 
+                label="Seguimiento de Trámites" 
                 iconPosition="start"
               />
               <Tab 
@@ -142,7 +142,7 @@ function App() {
           </TabPanel>
 
           <TabPanel value={tabValue} index={3}>
-            <UploadHistory />
+            <TramiteHistory />
           </TabPanel>
 
           <TabPanel value={tabValue} index={4}>
