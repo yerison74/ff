@@ -22,7 +22,15 @@ import {
   Card,
   CardContent,
   CardActions,
-  Pagination
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Switch,
+  FormControlLabel
 } from '@mui/material';
 import {
   Search,
@@ -41,7 +49,9 @@ import {
   CameraAlt,
   Stop,
   Scanner,
-  Clear
+  Clear,
+  ViewList,
+  ViewModule
 } from '@mui/icons-material';
 import { tramitesAPI, Tramite, MovimientoTramite } from '../services/api';
 import JsBarcode from 'jsbarcode';
@@ -98,6 +108,8 @@ const TramiteHistory: React.FC = () => {
   const [selectedTramite, setSelectedTramite] = useState<Tramite | null>(null);
   const [openHistoryDialog, setOpenHistoryDialog] = useState(false);
   const [historial, setHistorial] = useState<MovimientoTramite[]>([]);
+  const [viewMode, setViewMode] = useState<'list' | 'cards'>('cards');
+  const [hideCompleted, setHideCompleted] = useState(false);
 
   // Formulario nuevo trámite
   const [nuevoTramite, setNuevoTramite] = useState({
@@ -138,6 +150,11 @@ const TramiteHistory: React.FC = () => {
     loadTramites();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, searchQuery]);
+
+  // Resetear página cuando se ocultan los completados
+  useEffect(() => {
+    setPage(1);
+  }, [hideCompleted]);
 
   // Limpiar stream de cámara al desmontar
   useEffect(() => {
@@ -520,8 +537,13 @@ const TramiteHistory: React.FC = () => {
     return id.replace(/[^0-9]/g, '');
   };
 
-  // Filtrar trámites según búsqueda
+  // Filtrar trámites según búsqueda y estado completado
   const filteredTramites = tramites.filter(tramite => {
+    // Ocultar trámites completados si está activado
+    if (hideCompleted && tramite.estado === 'completado') {
+      return false;
+    }
+    
     const searchLower = searchQuery.toLowerCase();
     const codigoBarras = getCodigoBarras(tramite.id);
     
@@ -757,6 +779,54 @@ const TramiteHistory: React.FC = () => {
         )}
       </Paper>
 
+      {/* Switches de control */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 3, mb: 3, flexWrap: 'wrap' }}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={viewMode === 'list'}
+              onChange={(e) => setViewMode(e.target.checked ? 'list' : 'cards')}
+              color="primary"
+            />
+          }
+          label={
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {viewMode === 'list' ? <ViewList /> : <ViewModule />}
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                {viewMode === 'list' ? 'Vista de Lista' : 'Vista de Tarjetas'}
+              </Typography>
+            </Box>
+          }
+          sx={{
+            '& .MuiFormControlLabel-label': {
+              ml: 1
+            }
+          }}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={hideCompleted}
+              onChange={(e) => setHideCompleted(e.target.checked)}
+              color="primary"
+            />
+          }
+          label={
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircle fontSize="small" color={hideCompleted ? 'action' : 'success'} />
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                Ocultar Completados
+              </Typography>
+            </Box>
+          }
+          sx={{
+            '& .MuiFormControlLabel-label': {
+              ml: 1
+            }
+          }}
+        />
+      </Box>
+
       {error && (
         <Alert severity="warning" sx={{ mb: 3 }} onClose={() => setError(null)}>
           {error}
@@ -791,13 +861,128 @@ const TramiteHistory: React.FC = () => {
         </Paper>
       ) : (
         <>
-          {/* Vista de Cards */}
-          <Box sx={{ 
-            display: 'grid', 
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
-            gap: 3,
-            mb: 3
-          }}>
+          {viewMode === 'list' ? (
+            /* Vista de Lista (Tabla) */
+            <TableContainer component={Paper} elevation={3} sx={{ mb: 3 }}>
+              <Table>
+                <TableHead>
+                  <TableRow sx={{ backgroundColor: 'primary.main' }}>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>ID</TableCell>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Título</TableCell>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Destinatario</TableCell>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Área Destinatario</TableCell>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Área Destino Final</TableCell>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Estado</TableCell>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Fecha Creación</TableCell>
+                    <TableCell sx={{ color: 'white', fontWeight: 600 }} align="center">Acciones</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {paginatedTramites.map((tramite) => (
+                    <TableRow
+                      key={tramite.id}
+                      sx={{
+                        '&:hover': { backgroundColor: 'action.hover' },
+                        borderLeft: tramite.estado === 'completado' ? '4px solid #4CAF50' : 'none'
+                      }}
+                    >
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                          {tramite.id}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          {tramite.titulo}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Person fontSize="small" color="action" />
+                          <Typography variant="body2">
+                            {tramite.nombre_destinatario}
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2">
+                          {tramite.area_destinatario}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2">
+                          {tramite.area_destino_final}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={getEstadoLabel(tramite.estado)}
+                          size="small"
+                          color={getEstadoColor(tramite.estado)}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" color="text.secondary">
+                          {new Date(tramite.fecha_creacion).toLocaleDateString('es-DO')}
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="center">
+                        <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
+                          {tramite.archivo_pdf && (
+                            <Tooltip title="Ver PDF">
+                              <IconButton
+                                size="small"
+                                onClick={() => handleViewPdf(tramite)}
+                                color="error"
+                              >
+                                <Visibility fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                          <Tooltip title="Ver Código de Barras">
+                            <IconButton
+                              size="small"
+                              onClick={() => handleViewBarcode(tramite)}
+                              color="primary"
+                            >
+                              <QrCode fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Ver Historial">
+                            <IconButton
+                              size="small"
+                              onClick={() => handleViewHistory(tramite)}
+                              color="info"
+                            >
+                              <HistoryIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          {tramite.estado !== 'completado' && (
+                            <Tooltip title="Registrar Seguimiento">
+                              <IconButton
+                                size="small"
+                                onClick={() => handleSeguimiento(tramite)}
+                                color="success"
+                              >
+                                <Send fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
+            /* Vista de Cards */
+            <Box sx={{ 
+              display: 'grid', 
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+              gap: 3,
+              mb: 3
+            }}>
             {paginatedTramites.map((tramite) => {
               const codigoBarras = getCodigoBarras(tramite.id);
               return (
@@ -938,7 +1123,8 @@ const TramiteHistory: React.FC = () => {
                 </Box>
               );
             })}
-          </Box>
+            </Box>
+          )}
 
           {/* Paginación */}
           {totalPages > 1 && (
