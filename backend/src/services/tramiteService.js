@@ -19,7 +19,8 @@ class TramiteService {
         throw new Error('Faltan campos requeridos: titulo, nombre_destinatario, area_destinatario, area_destino_final');
       }
 
-      const nuevoId = this.generarIdTramite();
+      // Usar el ID proporcionado o generar uno nuevo
+      const nuevoId = data.id || this.generarIdTramite();
       const tramiteData = {
         id: nuevoId,
         titulo: data.titulo,

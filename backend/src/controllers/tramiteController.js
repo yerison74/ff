@@ -1,4 +1,4 @@
-const tramiteService = require('../services/tramiteService');
+const TramiteService = require('../services/tramiteService');
 const logger = require('../utils/logger');
 const multer = require('multer');
 const path = require('path');
@@ -40,7 +40,7 @@ class TramiteController {
         offset: offset ? parseInt(offset) : undefined
       };
 
-      const { tramites, total } = await tramiteService.buscarTramites(filters);
+      const { tramites, total } = await TramiteService.buscarTramites(filters);
       
       // Convertir rutas de archivos a URLs
       const tramitesConUrl = tramites.map(tramite => {
@@ -69,7 +69,7 @@ class TramiteController {
   async obtenerTramitePorId(req, res) {
     try {
       const { id } = req.params;
-      const tramite = await tramiteService.obtenerTramitePorId(id);
+      const tramite = await TramiteService.obtenerTramitePorId(id);
       
       const tramiteObj = { ...tramite };
       if (tramiteObj.archivo_pdf) {
@@ -93,15 +93,14 @@ class TramiteController {
   // Crear nuevo trámite
   async crearTramite(req, res) {
     try {
+      // Generar ID primero
+      const tramiteId = TramiteService.generarIdTramite();
       let archivoPdf = null;
       let nombreArchivo = null;
-
-      // Generar ID primero
-      const tramiteId = tramiteService.generarIdTramite();
       
       // Si hay archivo, guardarlo
       if (req.file) {
-        archivoPdf = await tramiteService.guardarArchivoPdf(req.file, tramiteId);
+        archivoPdf = await TramiteService.guardarArchivoPdf(req.file, tramiteId);
         nombreArchivo = req.file.originalname;
       }
 
@@ -116,7 +115,7 @@ class TramiteController {
         nombre_archivo: nombreArchivo
       };
 
-      const tramite = await tramiteService.crearTramite(tramiteData);
+      const tramite = await TramiteService.crearTramite(tramiteData);
       
       const tramiteObj = { ...tramite };
       if (tramiteObj.archivo_pdf) {
@@ -145,7 +144,7 @@ class TramiteController {
 
       // Si hay nuevo archivo, guardarlo
       if (req.file) {
-        archivoPdf = await tramiteService.guardarArchivoPdf(req.file, id);
+        archivoPdf = await TramiteService.guardarArchivoPdf(req.file, id);
         nombreArchivo = req.file.originalname;
       }
 
@@ -155,7 +154,7 @@ class TramiteController {
         nombre_archivo: nombreArchivo
       };
 
-      const tramite = await tramiteService.actualizarTramite(id, updateData);
+      const tramite = await TramiteService.actualizarTramite(id, updateData);
       
       const tramiteObj = { ...tramite };
       if (tramiteObj.archivo_pdf) {
@@ -180,7 +179,7 @@ class TramiteController {
   async eliminarTramite(req, res) {
     try {
       const { id } = req.params;
-      await tramiteService.eliminarTramite(id);
+      await TramiteService.eliminarTramite(id);
       
       res.json({
         success: true,
@@ -200,7 +199,7 @@ class TramiteController {
   async obtenerHistorialTramite(req, res) {
     try {
       const { id } = req.params;
-      const historial = await tramiteService.obtenerHistorialTramite(id);
+      const historial = await TramiteService.obtenerHistorialTramite(id);
       
       res.json({
         success: true,
@@ -220,7 +219,7 @@ class TramiteController {
   async registrarMovimiento(req, res) {
     try {
       const { id } = req.params;
-      const movimiento = await tramiteService.registrarMovimiento(id, req.body);
+      const movimiento = await TramiteService.registrarMovimiento(id, req.body);
       
       res.status(201).json({
         success: true,
@@ -240,7 +239,7 @@ class TramiteController {
   async descargarArchivo(req, res) {
     try {
       const { id } = req.params;
-      const tramite = await tramiteService.obtenerTramitePorId(id);
+      const tramite = await TramiteService.obtenerTramitePorId(id);
       
       if (!tramite.archivo_pdf) {
         return res.status(404).json({
