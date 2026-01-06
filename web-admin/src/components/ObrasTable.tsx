@@ -1,35 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  Button,
-  Chip,
-  IconButton,
-  Menu,
-  MenuItem,
-  Alert,
-  CircularProgress,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TablePagination,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  FormControl,
-  InputLabel,
-  Select
-} from '@mui/material';
-import {
   Search,
   FilterList,
-  Edit,
   Delete,
   Visibility,
   MoreVert
@@ -109,11 +81,11 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
     loadObras();
   };
 
-  const handleChangePage = (event: unknown, newPage: number) => {
+  const handleChangePage = (newPage: number) => {
     setPage(newPage);
   };
 
-  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setRowsPerPage(parseInt(event.target.value, 10));
     setPage(0);
   };
@@ -147,16 +119,15 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
   };
 
   const getEstadoColor = (estado: string) => {
-    // Colores según los estados reales del sistema basado en DOC_PRUEBA.xlsx
     const colores: { [key: string]: { bg: string; text: string } } = {
-      'INAUGURADA': { bg: '#2196F3', text: '#FFFFFF' }, // Azul
-      'TERMINADA': { bg: '#4CAF50', text: '#FFFFFF' }, // Verde
-      'DETENIDA': { bg: '#FFC107', text: '#000000' }, // Amarillo
-      'NO INICIADA': { bg: '#F44336', text: '#FFFFFF' }, // Rojo
-      'ACTIVA': { bg: '#00BCD4', text: '#FFFFFF' }, // Cyan/Azul claro
-      'PRELIMINARES': { bg: '#FF9800', text: '#FFFFFF' }, // Naranja
-      'INTERVENIDA MANTENIMIENTO': { bg: '#9C27B0', text: '#FFFFFF' }, // Púrpura
-      'NO ESPECIFICADO': { bg: '#9E9E9E', text: '#FFFFFF' } // Gris
+      'INAUGURADA': { bg: '#2196F3', text: '#FFFFFF' },
+      'TERMINADA': { bg: '#4CAF50', text: '#FFFFFF' },
+      'DETENIDA': { bg: '#FFC107', text: '#000000' },
+      'NO INICIADA': { bg: '#F44336', text: '#FFFFFF' },
+      'ACTIVA': { bg: '#00BCD4', text: '#FFFFFF' },
+      'PRELIMINARES': { bg: '#FF9800', text: '#FFFFFF' },
+      'INTERVENIDA MANTENIMIENTO': { bg: '#9C27B0', text: '#FFFFFF' },
+      'NO ESPECIFICADO': { bg: '#9E9E9E', text: '#FFFFFF' }
     };
     
     const estadoConfig = colores[estado.toUpperCase()] || { bg: '#757575', text: '#FFFFFF' };
@@ -165,453 +136,367 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
 
   if (loading && obras.length === 0) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
-        <CircularProgress />
-      </Box>
+      <div className="flex justify-center items-center min-h-[200px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#42A5F5]"></div>
+      </div>
     );
   }
 
+  const estados = [
+    'INAUGURADA',
+    'TERMINADA',
+    'DETENIDA',
+    'NO INICIADA',
+    'ACTIVA',
+    'PRELIMINARES',
+    'INTERVENIDA MANTENIMIENTO',
+    'NO ESPECIFICADO'
+  ];
+
+  const totalPages = Math.ceil(totalCount / rowsPerPage);
+  const startRow = page * rowsPerPage;
+  const endRow = Math.min(startRow + rowsPerPage, totalCount);
+
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography 
-        variant="h4" 
-        gutterBottom
-        sx={{ 
-          fontWeight: 600,
-          mb: 3,
-          color: 'primary.main'
-        }}
-      >
+    <div className="p-0">
+      <h2 className="text-2xl sm:text-3xl font-semibold mb-4 sm:mb-6 text-[#42A5F5]">
         Gestión de Obras
-      </Typography>
+      </h2>
 
       {/* Barra de búsqueda */}
-      <Paper 
-        sx={{ 
-          p: 3, 
-          mb: 3,
-          boxShadow: 2,
-          borderRadius: 2,
-          background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)'
-        }}
-      >
-        <Box display="flex" flexWrap="wrap" gap={2} alignItems="center">
-          <TextField
-            label="Buscar (ID, código, nombre, estado, responsable, descripción)"
-            variant="outlined"
-            size="small"
+      <div className="bg-gradient-to-br from-gray-50 to-gray-200 rounded-lg shadow-md p-3 sm:p-4 md:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-wrap gap-3 items-center">
+          <input
+            type="text"
+            placeholder="Buscar (ID, código, nombre, estado, responsable, descripción)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            placeholder="Ej: OB-0001, código, nombre..."
-            sx={{ flexGrow: 1, minWidth: 260 }}
+            className="flex-grow min-w-[260px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
 
-          <FormControl size="small" sx={{ minWidth: 180 }}>
-            <InputLabel id="estado-filter-label">Estado</InputLabel>
-            <Select
-              labelId="estado-filter-label"
-              label="Estado"
-              value={estadoFilter}
-              onChange={(e) => setEstadoFilter(e.target.value)}
-            >
-              <MenuItem value="">
-                <em>Todos</em>
-              </MenuItem>
-              <MenuItem value="INAUGURADA">Inaugurada</MenuItem>
-              <MenuItem value="TERMINADA">Terminada</MenuItem>
-              <MenuItem value="DETENIDA">Detenida</MenuItem>
-              <MenuItem value="NO INICIADA">No Iniciada</MenuItem>
-              <MenuItem value="ACTIVA">Activa</MenuItem>
-              <MenuItem value="PRELIMINARES">Preliminares</MenuItem>
-              <MenuItem value="INTERVENIDA MANTENIMIENTO">Intervenida Mantenimiento</MenuItem>
-              <MenuItem value="NO ESPECIFICADO">No Especificado</MenuItem>
-            </Select>
-          </FormControl>
+          <select
+            value={estadoFilter}
+            onChange={(e) => setEstadoFilter(e.target.value)}
+            className="min-w-[180px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
+          >
+            <option value="">Todos los estados</option>
+            {estados.map((estado) => (
+              <option key={estado} value={estado}>{estado}</option>
+            ))}
+          </select>
 
-          <TextField
-            label="Responsable contiene..."
-            variant="outlined"
-            size="small"
+          <input
+            type="text"
+            placeholder="Responsable contiene..."
             value={responsableFilter}
             onChange={(e) => setResponsableFilter(e.target.value)}
-            sx={{ minWidth: 220 }}
+            className="min-w-[220px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
 
-          <Button
-            variant="contained"
-            startIcon={<Search />}
+          <button
             onClick={handleSearch}
-            sx={{
-              px: 3,
-              py: 1.5,
-              borderRadius: 2,
-              textTransform: 'none',
-              fontWeight: 600,
-              boxShadow: 2,
-              '&:hover': {
-                boxShadow: 4
-              }
-            }}
+            className="inline-flex items-center gap-2 px-6 py-2 bg-[#42A5F5] text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors shadow-md hover:shadow-lg"
           >
+            <Search />
             Buscar
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<FilterList />}
+          </button>
+          <button
             onClick={handleClearFilters}
-            sx={{
-              px: 3,
-              py: 1.5,
-              borderRadius: 2,
-              textTransform: 'none',
-              fontWeight: 600
-            }}
+            className="inline-flex items-center gap-2 px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors"
           >
+            <FilterList />
             Limpiar filtros
-          </Button>
-        </Box>
-      </Paper>
+          </button>
+        </div>
+      </div>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded mb-4">
           {error}
-        </Alert>
+        </div>
       )}
 
-      {/* Tabla de obras */}
-      <TableContainer 
-        component={Paper}
-        sx={{
-          boxShadow: 3,
-          borderRadius: 2,
-          overflow: 'hidden'
-        }}
-      >
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead>
-            <TableRow sx={{ 
-              backgroundColor: 'primary.main',
-              '& .MuiTableCell-head': {
-                color: 'white',
-                fontWeight: 600,
-                fontSize: '0.95rem'
-              }
-            }}>
-              <TableCell>Código</TableCell>
-              <TableCell>Nombre / Plantel</TableCell>
-              <TableCell>Estado</TableCell>
-              <TableCell>Contratista</TableCell>
-              <TableCell>Provincia</TableCell>
-              <TableCell>Municipio</TableCell>
-              <TableCell>Fecha Inauguración</TableCell>
-              <TableCell align="right">Acciones</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {obras.length === 0 && !loading ? (
-              <TableRow>
-                <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    No se encontraron obras
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            ) : (
-              obras.map((obra, index) => {
-                const estadoConfig = getEstadoColor(obra.estado);
-                return (
-                  <TableRow 
-                    key={obra.id}
-                    sx={{
-                      '&:hover': {
-                        backgroundColor: 'action.hover',
-                        cursor: 'pointer'
-                      },
-                      '&:nth-of-type(even)': {
-                        backgroundColor: 'action.selected'
-                      }
-                    }}
-                  >
-                    <TableCell sx={{ fontWeight: 500 }}>{obra.codigo || '-'}</TableCell>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                        {obra.nombre || '-'}
-                      </Typography>
-                      {obra.nivel && (
-                        <Typography variant="caption" color="text.secondary">
-                          {obra.nivel}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        label={obra.estado}
-                        size="small"
-                        sx={{
-                          backgroundColor: estadoConfig.bg,
-                          color: estadoConfig.text,
-                          fontWeight: 600,
-                          minWidth: 120,
-                          boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">
-                        {obra.responsable || '-'}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">
-                        {obra.provincia || '-'}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">
-                        {obra.municipio || '-'}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      {obra.fecha_inauguracion 
-                        ? new Date(obra.fecha_inauguracion).toLocaleDateString('es-DO', {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric'
-                          })
-                        : obra.fecha_inicio 
-                          ? new Date(obra.fecha_inicio).toLocaleDateString('es-DO', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric'
-                            })
-                          : '-'
-                      }
-                    </TableCell>
-                    <TableCell align="right">
-                      <IconButton
-                        onClick={(e) => handleMenuClick(e, obra.id)}
-                        size="small"
-                        sx={{
-                          '&:hover': {
-                            backgroundColor: 'action.hover',
-                            transform: 'scale(1.1)'
-                          },
-                          transition: 'transform 0.2s'
-                        }}
+      {/* Listado de obras */}
+      {obras.length === 0 && !loading ? (
+        <div className="bg-white rounded-lg shadow-lg p-8 text-center">
+          <p className="text-gray-500">No se encontraron obras</p>
+        </div>
+      ) : (
+        <div className="space-y-3 mb-4">
+          {obras.map((obra) => {
+            const estadoConfig = getEstadoColor(obra.estado);
+            return (
+              <div
+                key={obra.id}
+                onClick={() => handleViewDetails(obra)}
+                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-all cursor-pointer border border-gray-200 hover:border-[#42A5F5] p-4 sm:p-5"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  {/* Información principal */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start gap-3 mb-2">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-1 truncate">
+                          {obra.nombre || 'Sin nombre'}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+                          {obra.codigo && (
+                            <span className="font-mono font-medium text-[#42A5F5]">
+                              {obra.codigo}
+                            </span>
+                          )}
+                          {obra.nivel && (
+                            <span className="text-gray-500">• {obra.nivel}</span>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className="px-3 py-1 text-xs font-semibold rounded-full text-white whitespace-nowrap flex-shrink-0"
+                        style={{ backgroundColor: estadoConfig.bg, color: estadoConfig.text }}
                       >
-                        <MoreVert />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-            {loading && obras.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
-                  <CircularProgress />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+                        {obra.estado}
+                      </span>
+                    </div>
+
+                    {/* Información secundaria */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm text-gray-600">
+                      {obra.responsable && (
+                        <div className="flex items-center gap-1">
+                          <span className="font-medium">Contratista:</span>
+                          <span className="truncate">{obra.responsable}</span>
+                        </div>
+                      )}
+                      {obra.provincia && (
+                        <div className="flex items-center gap-1">
+                          <span className="font-medium">Provincia:</span>
+                          <span>{obra.provincia}</span>
+                        </div>
+                      )}
+                      {obra.municipio && (
+                        <div className="flex items-center gap-1">
+                          <span className="font-medium">Municipio:</span>
+                          <span>{obra.municipio}</span>
+                        </div>
+                      )}
+                      {(obra.fecha_inauguracion || obra.fecha_inicio) && (
+                        <div className="flex items-center gap-1">
+                          <span className="font-medium">Fecha:</span>
+                          <span>
+                            {obra.fecha_inauguracion 
+                              ? new Date(obra.fecha_inauguracion).toLocaleDateString('es-DO', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric'
+                                })
+                              : obra.fecha_inicio 
+                                ? new Date(obra.fecha_inicio).toLocaleDateString('es-DO', {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: 'numeric'
+                                  })
+                                : '-'
+                            }
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {loading && obras.length === 0 && (
+        <div className="bg-white rounded-lg shadow-lg p-8 text-center">
+          <div className="flex justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#42A5F5]"></div>
+          </div>
+        </div>
+      )}
 
       {/* Paginación */}
-      <Paper sx={{ mt: 2, boxShadow: 2 }}>
-        <TablePagination
-          rowsPerPageOptions={[5, 10, 25, 50]}
-          component="div"
-          count={totalCount}
-          rowsPerPage={rowsPerPage}
-          page={page}
-          onPageChange={handleChangePage}
-          onRowsPerPageChange={handleChangeRowsPerPage}
-          labelRowsPerPage="Filas por página:"
-          labelDisplayedRows={({ from, to, count }) => 
-            `${from}-${to} de ${count !== -1 ? count : `más de ${to}`}`
-          }
-        />
-      </Paper>
-
-      {/* Menú contextual */}
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-      >
-        <MenuItem onClick={() => selectedId && handleViewDetails(obras.find(o => o.id === selectedId)!)}>
-          <Visibility sx={{ mr: 1 }} />
-          Ver Detalles
-        </MenuItem>
-        <MenuItem onClick={() => selectedId && handleDelete(selectedId)}>
-          <Delete sx={{ mr: 1 }} />
-          Eliminar
-        </MenuItem>
-      </Menu>
+      <div className="bg-white rounded-lg shadow-md p-4 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-gray-700">Filas por página:</span>
+          <select
+            value={rowsPerPage}
+            onChange={handleChangeRowsPerPage}
+            className="px-3 py-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-[#42A5F5]"
+          >
+            <option value={5}>5</option>
+            <option value={10}>10</option>
+            <option value={25}>25</option>
+            <option value={50}>50</option>
+          </select>
+          <span className="text-sm text-gray-700">
+            {startRow + 1}-{endRow} de {totalCount}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => handleChangePage(page - 1)}
+            disabled={page === 0}
+            className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Anterior
+          </button>
+          <button
+            onClick={() => handleChangePage(page + 1)}
+            disabled={page >= totalPages - 1}
+            className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
 
       {/* Dialog de detalles */}
-      <Dialog
-        open={showDetails}
-        onClose={() => setShowDetails(false)}
-        maxWidth="lg"
-        fullWidth
-        TransitionProps={{
-          onEntered: () => {
-            // Forzar actualización del mapa cuando el diálogo se abre completamente
-            window.dispatchEvent(new Event('resize'));
-          }
-        }}
-      >
-        <DialogTitle>Detalles de la Obra</DialogTitle>
-        <DialogContent>
-          {selectedObra && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 3 }}>
-                {selectedObra.nombre}
-              </Typography>
+      {showDetails && selectedObra && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+          onClick={() => setShowDetails(false)}
+        >
+          <div 
+            className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 border-b border-gray-200">
+              <h3 className="text-2xl font-semibold text-gray-800">Detalles de la Obra</h3>
+            </div>
+            <div className="p-6">
+              <h4 className="text-xl font-semibold mb-4 text-gray-800">{selectedObra.nombre}</h4>
               
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 3 }}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">ID</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'primary.main' }}>
-                    {selectedObra.id}
-                  </Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">Código</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.codigo || '-'}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">Estado</Typography>
-                  <Box sx={{ mt: 0.5 }}>
-                    <Chip
-                      label={selectedObra.estado}
-                      size="small"
-                      sx={{
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                  <div className="text-xs text-gray-500 mb-1">ID</div>
+                  <div className="text-base font-semibold text-[#42A5F5]">{selectedObra.id}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-500 mb-1">Código</div>
+                  <div className="text-base font-medium">{selectedObra.codigo || '-'}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-500 mb-1">Estado</div>
+                  <div className="mt-1">
+                    <span
+                      className="px-3 py-1 text-xs font-semibold rounded-full text-white"
+                      style={{ 
                         backgroundColor: getEstadoColor(selectedObra.estado).bg,
-                        color: getEstadoColor(selectedObra.estado).text,
-                        fontWeight: 600
+                        color: getEstadoColor(selectedObra.estado).text
                       }}
-                    />
-                  </Box>
-                </Box>
+                    >
+                      {selectedObra.estado}
+                    </span>
+                  </div>
+                </div>
                 {selectedObra.responsable && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Contratista / Responsable</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.responsable}</Typography>
-                  </Box>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Contratista / Responsable</div>
+                    <div className="text-base font-medium">{selectedObra.responsable}</div>
+                  </div>
                 )}
                 {selectedObra.provincia && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Provincia</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.provincia}</Typography>
-                  </Box>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Provincia</div>
+                    <div className="text-base font-medium">{selectedObra.provincia}</div>
+                  </div>
                 )}
                 {selectedObra.municipio && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Municipio</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.municipio}</Typography>
-                  </Box>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Municipio</div>
+                    <div className="text-base font-medium">{selectedObra.municipio}</div>
+                  </div>
                 )}
                 {selectedObra.nivel && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Nivel</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.nivel}</Typography>
-                  </Box>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Nivel</div>
+                    <div className="text-base font-medium">{selectedObra.nivel}</div>
+                  </div>
                 )}
                 {selectedObra.no_aula && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">No. Aulas</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.no_aula}</Typography>
-                  </Box>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">No. Aulas</div>
+                    <div className="text-base font-medium">{selectedObra.no_aula}</div>
+                  </div>
                 )}
                 {selectedObra.fecha_inicio && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Fecha Inicio</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Fecha Inicio</div>
+                    <div className="text-base font-medium">
                       {new Date(selectedObra.fecha_inicio).toLocaleDateString('es-DO', {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric'
                       })}
-                    </Typography>
-                  </Box>
+                    </div>
+                  </div>
                 )}
                 {selectedObra.fecha_fin_estimada && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Fecha Fin Estimada</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Fecha Fin Estimada</div>
+                    <div className="text-base font-medium">
                       {new Date(selectedObra.fecha_fin_estimada).toLocaleDateString('es-DO', {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric'
                       })}
-                    </Typography>
-                  </Box>
+                    </div>
+                  </div>
                 )}
                 {selectedObra.fecha_inauguracion && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Fecha Inauguración</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Fecha Inauguración</div>
+                    <div className="text-base font-medium">
                       {new Date(selectedObra.fecha_inauguracion).toLocaleDateString('es-DO', {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric'
                       })}
-                    </Typography>
-                  </Box>
+                    </div>
+                  </div>
                 )}
                 {selectedObra.distrito_minerd_sigede && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Distrito MINERD SIGEDE</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 500 }}>{selectedObra.distrito_minerd_sigede}</Typography>
-                  </Box>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Distrito MINERD SIGEDE</div>
+                    <div className="text-base font-medium">{selectedObra.distrito_minerd_sigede}</div>
+                  </div>
                 )}
-              </Box>
+              </div>
 
               {selectedObra.observacion_legal && (
-                <Box sx={{ mb: 2, p: 2, bgcolor: 'warning.light', borderRadius: 1 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Observación Legal
-                  </Typography>
-                  <Typography variant="body2">{selectedObra.observacion_legal}</Typography>
-                </Box>
+                <div className="mb-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                  <div className="text-sm font-semibold mb-2 text-yellow-800">Observación Legal</div>
+                  <div className="text-sm text-gray-700">{selectedObra.observacion_legal}</div>
+                </div>
               )}
 
               {selectedObra.observacion_financiero && (
-                <Box sx={{ mb: 2, p: 2, bgcolor: 'info.light', borderRadius: 1 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Observación Financiera
-                  </Typography>
-                  <Typography variant="body2">{selectedObra.observacion_financiero}</Typography>
-                </Box>
+                <div className="mb-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="text-sm font-semibold mb-2 text-blue-800">Observación Financiera</div>
+                  <div className="text-sm text-gray-700">{selectedObra.observacion_financiero}</div>
+                </div>
               )}
 
               {selectedObra.descripcion && (
-                <Box sx={{ mt: 2 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Descripción
-                  </Typography>
-                  <Typography variant="body2">{selectedObra.descripcion}</Typography>
-                </Box>
+                <div className="mt-4">
+                  <div className="text-sm font-semibold mb-2 text-gray-700">Descripción</div>
+                  <div className="text-sm text-gray-600">{selectedObra.descripcion}</div>
+                </div>
               )}
 
               {/* Mapa interactivo */}
-              <Box sx={{ mt: 3, mb: 3 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
-                  Ubicación en el Mapa
-                </Typography>
+              <div className="mt-6 mb-6">
+                <div className="text-sm font-semibold mb-3 text-gray-700">Ubicación en el Mapa</div>
                 {(selectedObra.latitud || selectedObra.longitud) && (
-                  <Box sx={{ mb: 1 }}>
-                    <Typography variant="caption" color="text.secondary">
-                      Coordenadas: {selectedObra.latitud && selectedObra.longitud 
-                        ? `${selectedObra.latitud}, ${selectedObra.longitud}`
-                        : selectedObra.latitud || selectedObra.longitud || 'No disponibles'
-                      }
-                    </Typography>
-                  </Box>
+                  <div className="mb-2 text-xs text-gray-500">
+                    Coordenadas: {selectedObra.latitud && selectedObra.longitud 
+                      ? `${selectedObra.latitud}, ${selectedObra.longitud}`
+                      : selectedObra.latitud || selectedObra.longitud || 'No disponibles'
+                    }
+                  </div>
                 )}
                 <ObraMap
                   latitud={selectedObra.latitud}
@@ -619,18 +504,16 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                   nombre={selectedObra.nombre}
                   height="400px"
                 />
-              </Box>
+              </div>
 
               {/* Información de auditoría */}
-              <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: 'text.secondary' }}>
-                  Información del Sistema
-                </Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+              <div className="mt-6 pt-4 border-t border-gray-200">
+                <div className="text-sm font-semibold mb-3 text-gray-500">Información del Sistema</div>
+                <div className="grid grid-cols-2 gap-4">
                   {selectedObra.created_at && (
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">Fecha de Creación</Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Fecha de Creación</div>
+                      <div className="text-sm font-medium">
                         {new Date(selectedObra.created_at).toLocaleDateString('es-DO', {
                           year: 'numeric',
                           month: 'long',
@@ -638,13 +521,13 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                           hour: '2-digit',
                           minute: '2-digit'
                         })}
-                      </Typography>
-                    </Box>
+                      </div>
+                    </div>
                   )}
                   {selectedObra.updated_at && (
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">Última Actualización</Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">Última Actualización</div>
+                      <div className="text-sm font-medium">
                         {new Date(selectedObra.updated_at).toLocaleDateString('es-DO', {
                           year: 'numeric',
                           month: 'long',
@@ -652,26 +535,42 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                           hour: '2-digit',
                           minute: '2-digit'
                         })}
-                      </Typography>
-                    </Box>
+                      </div>
+                    </div>
                   )}
-                </Box>
-              </Box>
-            </Box>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowDetails(false)}>
-            Cerrar
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+                </div>
+              </div>
+            </div>
+            <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+              <button
+                onClick={async () => {
+                  if (window.confirm('¿Estás seguro de que quieres eliminar esta obra?')) {
+                    try {
+                      await mantenimientosAPI.eliminarObra(selectedObra.id);
+                      setShowDetails(false);
+                      loadObras();
+                    } catch (err: any) {
+                      setError(err.response?.data?.error || 'Error al eliminar obra');
+                    }
+                  }
+                }}
+                className="px-6 py-2.5 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all font-medium flex items-center gap-2 shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+              >
+                <Delete fontSize="small" />
+                Eliminar
+              </button>
+              <button
+                onClick={() => setShowDetails(false)}
+                className="px-6 py-2.5 bg-[#42A5F5] text-white rounded-lg hover:bg-blue-600 transition-all font-medium shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 
 export default ObrasTable;
-
-
-
-

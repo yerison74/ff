@@ -1,17 +1,4 @@
 import React, { useState } from 'react';
-import {
-  ThemeProvider,
-  createTheme,
-  CssBaseline,
-  AppBar, 
-  Toolbar,
-  Typography,
-  Container,
-  Tabs,
-  Tab,
-  Box,
-  Paper
-} from '@mui/material';
 import {  
   Dashboard,
   Assignment,
@@ -24,17 +11,6 @@ import StatsDashboard from './components/StatsDashboard';
 import ObrasTable from './components/ObrasTable';
 import TramiteHistory from './components/UploadHistory';
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#42A5F5',
-    },
-    secondary: {
-      main: '#FFA726',
-    },
-  },
-});
-
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -42,7 +18,7 @@ interface TabPanelProps {
 }
 
 function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
+  const { children, value, index } = props;
 
   return (
     <div
@@ -50,12 +26,11 @@ function TabPanel(props: TabPanelProps) {
       hidden={value !== index}
       id={`simple-tabpanel-${index}`}
       aria-labelledby={`simple-tab-${index}`}
-      {...other}
     >
       {value === index && (
-        <Box sx={{ p: 3 }}>
+        <div className="p-2 sm:p-3 md:p-4 lg:p-6">
           {children}
-        </Box>
+        </div>
       )}
     </div>
   );
@@ -65,7 +40,7 @@ function App() {
   const [tabValue, setTabValue] = useState(0);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = (newValue: number) => {
     setTabValue(newValue);
   };
 
@@ -75,50 +50,61 @@ function App() {
     setTabValue(1);
   };
 
+  const tabs = [
+    { icon: <Dashboard />, label: 'Dashboard', index: 0 },
+    { icon: <Assignment />, label: 'Obras', index: 1 },
+    { icon: <CloudUpload />, label: 'Cargar Archivos', index: 2 },
+    { icon: <FollowTheSigns />, label: 'Seguimiento de Trámites', index: 3 },
+    { icon: <Settings />, label: 'Configuración', index: 4 },
+  ];
+
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <AppBar position="static">
-        <Toolbar>
-          <Assignment sx={{ mr: 2 }} />
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-            Sistema de Gestión de Mantenimientos
-          </Typography>
-        </Toolbar>
-      </AppBar>
+    <div className="min-h-screen bg-gray-50">
+      {/* AppBar */}
+      <header className="bg-[#42A5F5] text-white shadow-md">
+        <div className="px-2 sm:px-3 md:px-4 py-2 sm:py-3">
+          <div className="flex items-center">
+            <Assignment className="mr-2 sm:mr-3 text-xl sm:text-2xl" />
+            <h1 className="text-base sm:text-lg md:text-xl font-semibold flex-grow">
+              Sistema de Gestión de Mantenimientos
+            </h1>
+          </div>
+        </div>
+      </header>
 
-      <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
-        <Paper elevation={3}>
-          <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-            <Tabs value={tabValue} onChange={handleTabChange} aria-label="navigation tabs">
-              <Tab 
-                icon={<Dashboard />} 
-                label="Dashboard" 
-                iconPosition="start"
-              />
-              <Tab 
-                icon={<Assignment />} 
-                label="Obras" 
-                iconPosition="start"
-              />
-              <Tab 
-                icon={<CloudUpload />} 
-                label="Cargar Archivos" 
-                iconPosition="start"
-              />
-              <Tab 
-                icon={<FollowTheSigns />} 
-                label="Seguimiento de Trámites" 
-                iconPosition="start"
-              />
-              <Tab 
-                icon={<Settings />} 
-                label="Configuración" 
-                iconPosition="start"
-              />
-            </Tabs>
-          </Box>
+      {/* Main Container */}
+      <div className="px-1 sm:px-2 md:px-3 lg:px-4 py-2 sm:py-3 md:py-4 w-full">
+        <div className="bg-white rounded-lg shadow-lg w-full">
+          {/* Tabs */}
+          <div className="border-b border-gray-200 overflow-x-auto">
+            <div className="flex flex-nowrap min-w-full" role="tablist" aria-label="navigation tabs">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.index}
+                  onClick={() => handleTabChange(tab.index)}
+                  role="tab"
+                  aria-selected={tabValue === tab.index}
+                  aria-controls={`simple-tabpanel-${tab.index}`}
+                  id={`simple-tab-${tab.index}`}
+                  className={`
+                    flex items-center gap-1 sm:gap-2 px-2 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 font-medium text-xs sm:text-sm
+                    transition-colors duration-200 whitespace-nowrap
+                    border-b-2 border-transparent
+                    ${tabValue === tab.index
+                      ? 'text-[#42A5F5] border-[#42A5F5] bg-blue-50'
+                      : 'text-gray-600 hover:text-[#42A5F5] hover:bg-gray-50'
+                    }
+                  `}
+                >
+                  <span className="text-base sm:text-lg">{tab.icon}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
+                  <span className="sm:hidden">{tab.label.split(' ')[0]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
 
+          {/* Tab Panels */}
           <TabPanel value={tabValue} index={0}>
             <StatsDashboard 
               refreshTrigger={refreshTrigger}
@@ -146,18 +132,18 @@ function App() {
           </TabPanel>
 
           <TabPanel value={tabValue} index={4}>
-            <Box>
-              <Typography variant="h5" gutterBottom>
+            <div>
+              <h2 className="text-2xl font-semibold mb-4 text-gray-800">
                 Configuración del Sistema
-              </Typography>
-              <Typography variant="body1" color="text.secondary">
+              </h2>
+              <p className="text-gray-600">
                 Esta sección estará disponible en futuras versiones.
-              </Typography>
-            </Box>
+              </p>
+            </div>
           </TabPanel>
-        </Paper>
-      </Container>
-    </ThemeProvider>
+        </div>
+      </div>
+    </div>
   );
 }
 

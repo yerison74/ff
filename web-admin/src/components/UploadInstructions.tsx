@@ -1,16 +1,5 @@
 import React from 'react';
 import {
-  Box,
-  Paper,
-  Typography,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  Alert,
-  Divider
-} from '@mui/material';
-import {
   CheckCircle,
   Warning,
   Info,
@@ -19,120 +8,95 @@ import {
 
 const UploadInstructions: React.FC = () => {
   return (
-    <Paper elevation={2} sx={{ p: 3, mb: 3 }}>
-      <Typography variant="h6" gutterBottom>
+    <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+      <h3 className="text-xl font-semibold mb-4">
         📋 Instrucciones para Cargar Datos
-      </Typography>
+      </h3>
       
-      <Alert severity="info" sx={{ mb: 2 }}>
-        <Typography variant="body2">
+      <div className="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded mb-4">
+        <p className="text-sm">
           <strong>Formato recomendado:</strong> Excel (.xlsx) o CSV para facilitar la edición
-        </Typography>
-      </Alert>
+        </p>
+      </div>
 
-      <Typography variant="subtitle1" gutterBottom>
+      <h4 className="text-lg font-medium mb-3">
         📊 Estructura de la Plantilla
-      </Typography>
+      </h4>
       
-      <List dense>
-        <ListItem>
-          <ListItemIcon>
-            <TableChart color="primary" />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Columnas requeridas:"
-            secondary="codigo, nombre, estado, fecha_inicio, fecha_fin_estimada, responsable, descripcion"
-          />
-        </ListItem>
+      <div className="space-y-3 mb-4">
+        <div className="flex items-start gap-3">
+          <TableChart className="text-[#42A5F5] mt-1" />
+          <div>
+            <div className="font-medium text-sm">Columnas requeridas:</div>
+            <div className="text-sm text-gray-600">codigo, nombre, estado, fecha_inicio, fecha_fin_estimada, responsable, descripcion</div>
+          </div>
+        </div>
         
-        <ListItem>
-          <ListItemIcon>
-            <CheckCircle color="success" />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Estados válidos:"
-            secondary="Pendiente, En Progreso, Completado, Cancelado, Pausado"
-          />
-        </ListItem>
+        <div className="flex items-start gap-3">
+          <CheckCircle className="text-green-500 mt-1" />
+          <div>
+            <div className="font-medium text-sm">Estados válidos:</div>
+            <div className="text-sm text-gray-600">Pendiente, En Progreso, Completado, Cancelado, Pausado</div>
+          </div>
+        </div>
         
-        <ListItem>
-          <ListItemIcon>
-            <Info color="info" />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Formato de fechas:"
-            secondary="YYYY-MM-DD (ejemplo: 2024-01-15)"
-          />
-        </ListItem>
-      </List>
+        <div className="flex items-start gap-3">
+          <Info className="text-blue-500 mt-1" />
+          <div>
+            <div className="font-medium text-sm">Formato de fechas:</div>
+            <div className="text-sm text-gray-600">YYYY-MM-DD (ejemplo: 2024-01-15)</div>
+          </div>
+        </div>
+      </div>
 
-      <Divider sx={{ my: 2 }} />
+      <hr className="my-4 border-gray-200" />
 
-      <Typography variant="subtitle1" gutterBottom>
+      <h4 className="text-lg font-medium mb-3">
         🔧 Pasos para Usar la Plantilla
-      </Typography>
+      </h4>
       
-      <List dense>
-        <ListItem>
-          <ListItemIcon>
-            <CheckCircle color="success" />
-          </ListItemIcon>
-          <ListItemText 
-            primary="1. Descargar plantilla"
-            secondary="Haz clic en 'Descargar Plantilla Excel/CSV'"
-          />
-        </ListItem>
+      <div className="space-y-3">
+        <div className="flex items-start gap-3">
+          <CheckCircle className="text-green-500 mt-1" />
+          <div>
+            <div className="font-medium text-sm">1. Descargar plantilla</div>
+            <div className="text-sm text-gray-600">Haz clic en 'Descargar Plantilla Excel/CSV'</div>
+          </div>
+        </div>
         
-        <ListItem>
-          <ListItemIcon>
-            <CheckCircle color="success" />
-          </ListItemIcon>
-          <ListItemText 
-            primary="2. Editar en Excel"
-            secondary="Abre el archivo en Excel y modifica los datos según tus necesidades"
-          />
-        </ListItem>
+        <div className="flex items-start gap-3">
+          <CheckCircle className="text-green-500 mt-1" />
+          <div>
+            <div className="font-medium text-sm">2. Editar en Excel</div>
+            <div className="text-sm text-gray-600">Abre el archivo en Excel y modifica los datos según tus necesidades</div>
+          </div>
+        </div>
         
-        <ListItem>
-          <ListItemIcon>
-            <CheckCircle color="success" />
-          </ListItemIcon>
-          <ListItemText 
-            primary="3. Guardar como CSV"
-            secondary="Guarda el archivo como CSV (.csv) para subirlo al sistema"
-          />
-        </ListItem>
+        <div className="flex items-start gap-3">
+          <CheckCircle className="text-green-500 mt-1" />
+          <div>
+            <div className="font-medium text-sm">3. Guardar como CSV</div>
+            <div className="text-sm text-gray-600">Guarda el archivo como CSV (.csv) para subirlo al sistema</div>
+          </div>
+        </div>
         
-        <ListItem>
-          <ListItemIcon>
-            <CheckCircle color="success" />
-          </ListItemIcon>
-          <ListItemText 
-            primary="4. Subir archivo"
-            secondary="Arrastra el archivo CSV al área de carga o haz clic para seleccionarlo"
-          />
-        </ListItem>
-      </List>
+        <div className="flex items-start gap-3">
+          <CheckCircle className="text-green-500 mt-1" />
+          <div>
+            <div className="font-medium text-sm">4. Subir archivo</div>
+            <div className="text-sm text-gray-600">Arrastra el archivo CSV al área de carga o haz clic para seleccionarlo</div>
+          </div>
+        </div>
+      </div>
 
-      <Alert severity="warning" sx={{ mt: 2 }}>
-        <Typography variant="body2">
+      <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded mt-4">
+        <p className="text-sm">
           <strong>Importante:</strong> Asegúrate de que los códigos de obra sean únicos. 
           Si un código ya existe, se actualizará la obra existente.
-        </Typography>
-      </Alert>
-    </Paper>
+        </p>
+      </div>
+    </div>
   );
 };
 
 export default UploadInstructions;
-
-
-
-
-
-
-
-
-
-
-

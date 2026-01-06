@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Box, Typography } from '@mui/material';
 
 // Fix para los iconos de Leaflet en React
 import icon from 'leaflet/dist/images/marker-icon.png';
@@ -67,22 +66,14 @@ const ObraMap: React.FC<ObraMapProps> = ({
   // Si no hay coordenadas válidas, mostrar mensaje
   if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
     return (
-      <Box 
-        sx={{ 
-          height, 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center',
-          bgcolor: 'grey.100',
-          borderRadius: 1,
-          border: '1px solid',
-          borderColor: 'divider'
-        }}
+      <div 
+        className="flex items-center justify-center rounded border border-gray-300 bg-gray-100"
+        style={{ height }}
       >
-        <Typography variant="body2" color="text.secondary">
+        <p className="text-sm text-gray-600">
           No hay coordenadas disponibles para esta obra
-        </Typography>
-      </Box>
+        </p>
+      </div>
     );
   }
 
@@ -91,22 +82,9 @@ const ObraMap: React.FC<ObraMapProps> = ({
   const center: [number, number] = [lat, lng];
 
   return (
-    <Box 
-      sx={{ 
-        height,
-        width: '100%',
-        borderRadius: 1,
-        overflow: 'hidden',
-        border: '1px solid',
-        borderColor: 'divider',
-        boxShadow: 1,
-        position: 'relative',
-        '& .leaflet-container': {
-          height: '100%',
-          width: '100%',
-          zIndex: 0
-        }
-      }}
+    <div 
+      className="w-full rounded border border-gray-300 shadow-sm relative overflow-hidden"
+      style={{ height }}
     >
       <MapContainer
         center={center}
@@ -136,7 +114,7 @@ const ObraMap: React.FC<ObraMapProps> = ({
           </Popup>
         </Marker>
       </MapContainer>
-    </Box>
+    </div>
   );
 };
 

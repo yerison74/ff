@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import { Paper, Typography, Button, Alert, LinearProgress, Stack, TextField, MenuItem, Divider } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -203,7 +202,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
     }
   };
 
-  const handleFilterChange = (field: keyof typeof downloadFilters) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleFilterChange = (field: keyof typeof downloadFilters) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const value = event.target.value;
     setDownloadFilters((prev) => ({
       ...prev,
@@ -212,182 +211,179 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
   };
 
   return (
-    <Paper sx={{ p: 3 }}>
-      <Stack spacing={2}>
-        <Typography variant="h6">Carga de archivo</Typography>
+    <div className="bg-white rounded-lg shadow-lg p-0">
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-lg sm:text-xl font-semibold">Carga de archivo</h3>
 
-        <Stack direction="row" spacing={2} alignItems="center">
-          <Button variant="outlined" component="label" startIcon={<CloudUploadIcon />}>
+        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+          <label className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer">
+            <CloudUploadIcon className="mr-2" />
             Seleccionar archivo (XML/Excel)
-            <input ref={inputRef} hidden type="file" accept=".xml,.xlsx,.xls,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onChange={onChooseFile} />
-          </Button>
-          <Typography variant="body2" color="text.secondary">
+            <input 
+              ref={inputRef} 
+              hidden 
+              type="file" 
+              accept=".xml,.xlsx,.xls,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" 
+              onChange={onChooseFile} 
+            />
+          </label>
+          <span className="text-sm text-gray-600">
             {file ? `${file.name} (${(file.size / 1024).toFixed(1)} KB)` : 'Ningún archivo seleccionado'}
-          </Typography>
-        </Stack>
+          </span>
+        </div>
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <Button variant="contained" onClick={handleValidate} disabled={!file || uploading || downloading} startIcon={<CheckCircleIcon />}>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            onClick={handleValidate}
+            disabled={!file || uploading || downloading}
+            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#42A5F5] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#42A5F5] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <CheckCircleIcon className="mr-2" />
             Validar archivo
-          </Button>
-          <Button variant="contained" color="primary" onClick={handleUpload} disabled={!file || uploading || downloading} startIcon={<CloudUploadIcon />}>
+          </button>
+          <button
+            onClick={handleUpload}
+            disabled={!file || uploading || downloading}
+            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#42A5F5] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#42A5F5] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <CloudUploadIcon className="mr-2" />
             Subir y procesar
-          </Button>
-        </Stack>
+          </button>
+        </div>
 
-        <Divider sx={{ my: 1 }} />
+        <hr className="my-4 border-gray-200" />
 
-        <Stack spacing={1}>
-          <Typography variant="subtitle1">Descarga de datos</Typography>
-          <Typography variant="body2" color="text.secondary">
+        <div className="space-y-2">
+          <h4 className="text-lg font-medium">Descarga de datos</h4>
+          <p className="text-sm text-gray-600">
             Selecciona los filtros para exportar las obras en formato Excel.
-          </Typography>
-        </Stack>
+          </p>
+        </div>
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-          <TextField
-            label="Buscar (nombre, código, estado, responsable)"
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input
+            type="text"
+            placeholder="Buscar (nombre, código, estado, responsable)"
             value={downloadFilters.search}
             onChange={handleFilterChange('search')}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-          <TextField
-            select
-            label="Estado"
+          <select
             value={downloadFilters.estado}
             onChange={handleFilterChange('estado')}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           >
-            <MenuItem value="">
-              Todos
-            </MenuItem>
+            <option value="">Todos</option>
             {ESTADOS_OPCIONES.map((estado) => (
-              <MenuItem key={estado} value={estado}>
+              <option key={estado} value={estado}>
                 {estado}
-              </MenuItem>
+              </option>
             ))}
-          </TextField>
-          <TextField
-            label="Responsable / Contratista"
+          </select>
+          <input
+            type="text"
+            placeholder="Responsable / Contratista"
             value={downloadFilters.responsable}
             onChange={handleFilterChange('responsable')}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-        </Stack>
+        </div>
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-          <TextField
-            label="Provincia"
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input
+            type="text"
+            placeholder="Provincia"
             value={downloadFilters.provincia}
             onChange={handleFilterChange('provincia')}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-          <TextField
-            label="Municipio"
+          <input
+            type="text"
+            placeholder="Municipio"
             value={downloadFilters.municipio}
             onChange={handleFilterChange('municipio')}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-          <TextField
-            label="Nivel"
+          <input
+            type="text"
+            placeholder="Nivel"
             value={downloadFilters.nivel}
             onChange={handleFilterChange('nivel')}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-        </Stack>
+        </div>
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-          <TextField
-            label="Fecha inauguración desde"
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input
             type="date"
             value={downloadFilters.fechaInauguracionDesde}
             onChange={handleFilterChange('fechaInauguracionDesde')}
-            InputLabelProps={{ shrink: true }}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-          <TextField
-            label="Fecha inauguración hasta"
+          <input
             type="date"
             value={downloadFilters.fechaInauguracionHasta}
             onChange={handleFilterChange('fechaInauguracionHasta')}
-            InputLabelProps={{ shrink: true }}
-            fullWidth
-            size="small"
+            className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-          <Button
-            variant="contained"
-            color="secondary"
+          <button
             onClick={handleDownloadData}
-            startIcon={<DownloadIcon />}
             disabled={downloading}
-            sx={{ minWidth: { md: 220 }, mt: { xs: 1, md: 0 } }}
+            className="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#FFA726] hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FFA726] disabled:opacity-50 disabled:cursor-not-allowed"
           >
+            <DownloadIcon className="mr-2" />
             {downloading ? 'Generando archivo...' : 'Descargar obras'}
-          </Button>
-        </Stack>
+          </button>
+        </div>
 
-        {(uploading || downloading) && <LinearProgress />}
-        {error && (
-          <Alert severity="error" sx={{ whiteSpace: 'pre-line' }}>
-            {error}
-          </Alert>
+        {(uploading || downloading) && (
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div className="bg-[#42A5F5] h-2 rounded-full animate-pulse" style={{ width: '100%' }}></div>
+          </div>
         )}
-        {validMessage && <Alert severity="success">{validMessage}</Alert>}
 
-        <Typography variant="body2" color="text.secondary">
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded whitespace-pre-line">
+            {error}
+          </div>
+        )}
+        {validMessage && (
+          <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded">
+            {validMessage}
+          </div>
+        )}
+
+        <p className="text-sm text-gray-600">
           Archivos permitidos: .xml, .xlsx, .xls. Tamaño máximo: 10MB.
-        </Typography>
+        </p>
 
-        <Divider sx={{ my: 2 }} />
+        <hr className="my-4 border-gray-200" />
 
-        <Stack spacing={1}>
-          <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
+        <div className="space-y-2">
+          <p className="text-sm text-gray-600">
             <strong>Plantillas vacías:</strong> Descarga archivos con el formato correcto para crear nuevas obras desde cero. 
             Útil si necesitas preparar un archivo manualmente con la estructura adecuada.
-          </Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <Button 
-              variant="text" 
-              size="small"
-              onClick={handleDownloadTemplate} 
-              startIcon={<DownloadIcon />}
-              sx={{ 
-                textTransform: 'none',
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                '&:hover': { backgroundColor: 'action.hover' }
-              }}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              onClick={handleDownloadTemplate}
+              className="inline-flex items-center px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded transition-colors"
             >
+              <DownloadIcon className="mr-1 text-sm" />
               Plantilla XML
-            </Button>
-            <Button 
-              variant="text" 
-              size="small"
-              onClick={handleDownloadTemplateExcel} 
-              startIcon={<DownloadIcon />}
-              sx={{ 
-                textTransform: 'none',
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                '&:hover': { backgroundColor: 'action.hover' }
-              }}
+            </button>
+            <button
+              onClick={handleDownloadTemplateExcel}
+              className="inline-flex items-center px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded transition-colors"
             >
+              <DownloadIcon className="mr-1 text-sm" />
               Plantilla Excel
-            </Button>
-          </Stack>
-        </Stack>
-      </Stack>
-    </Paper>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 
 export default FileUpload;
-
-
