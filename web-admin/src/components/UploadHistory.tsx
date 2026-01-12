@@ -923,7 +923,9 @@ const TramiteHistory: React.FC = () => {
                       </TableCell>
                       <TableCell>
                         <Typography variant="body2" color="text.secondary">
-                          {new Date(tramite.fecha_creacion).toLocaleDateString('es-DO')}
+                          {tramite.fecha_creacion 
+                            ? new Date(tramite.fecha_creacion).toLocaleDateString('es-DO')
+                            : 'N/A'}
                         </Typography>
                       </TableCell>
                       <TableCell align="center">
@@ -1391,7 +1393,9 @@ const TramiteHistory: React.FC = () => {
                       Movimiento #{historial.length - index}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {new Date(movimiento.fecha_movimiento).toLocaleString('es-DO')}
+                      {movimiento.fecha_movimiento
+                        ? new Date(movimiento.fecha_movimiento).toLocaleString('es-DO')
+                        : 'N/A'}
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>

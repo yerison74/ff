@@ -107,12 +107,26 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
       resetMessages();
       setUploading(true);
       const isXml = file.name.toLowerCase().endsWith('.xml');
+      let resultado;
       if (isXml) {
-        await uploadAPI.subirXml(file);
+        resultado = await uploadAPI.subirXml(file);
       } else {
-        await uploadAPI.subirExcel(file);
+        resultado = await uploadAPI.subirExcel(file);
       }
-      setValidMessage('Archivo subido y procesado correctamente.');
+      
+      // Mostrar información detallada del procesamiento
+      const data = resultado?.data?.data;
+      if (data) {
+        const mensaje = `Archivo procesado exitosamente.\n` +
+          `Total: ${data.total || 0} | ` +
+          `Exitosas: ${data.exitosas || 0} | ` +
+          `Creadas: ${data.creadas || 0} | ` +
+          `Actualizadas: ${data.actualizadas || 0}` +
+          (data.fallidas > 0 ? ` | Fallidas: ${data.fallidas}` : '');
+        setValidMessage(mensaje);
+      } else {
+        setValidMessage('Archivo subido y procesado correctamente.');
+      }
       if (onUploadComplete) onUploadComplete();
       // Limpiar selección
       setFile(null);
