@@ -137,16 +137,26 @@ class TramiteService {
       
       // Crear directorio si no existe
       await fs.mkdir(uploadsDir, { recursive: true });
+      logger.info(`Directorio de uploads verificado/creado: ${uploadsDir}`);
 
-      const ext = path.extname(file.originalname);
+      const ext = path.extname(file.originalname) || '.pdf';
       const fileName = `${tramiteId}${ext}`;
       const filePath = path.join(uploadsDir, fileName);
 
+      logger.info(`Guardando PDF: ${file.originalname} -> ${fileName} en ${filePath}`);
+      logger.info(`Tamaño del archivo: ${file.buffer.length} bytes`);
+
       await fs.writeFile(filePath, file.buffer);
+      
+      // Verificar que el archivo se guardó correctamente
+      const stats = await fs.stat(filePath);
+      logger.info(`PDF guardado exitosamente. Tamaño en disco: ${stats.size} bytes`);
       
       return fileName;
     } catch (error) {
       logger.error('Error al guardar archivo PDF:', error);
+      logger.error(`Detalles: ${error.message}`);
+      logger.error(`Stack: ${error.stack}`);
       throw error;
     }
   }

@@ -2,7 +2,17 @@ import React, { useState, useRef } from 'react';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DownloadIcon from '@mui/icons-material/Download';
+import SearchIcon from '@mui/icons-material/Search';
+import SaveIcon from '@mui/icons-material/Save';
+import EditIcon from '@mui/icons-material/Edit';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import DescriptionIcon from '@mui/icons-material/Description';
+import PersonIcon from '@mui/icons-material/Person';
+import InfoIcon from '@mui/icons-material/Info';
 import { uploadAPI } from '../services/api';
+import { obrasService } from '../services/supabaseService';
+import type { Obra } from '../types/database';
 
 interface FileUploadProps {
   onUploadComplete?: () => void;
@@ -40,6 +50,33 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
     fechaInauguracionHasta: ''
   });
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  // Estado para el formulario de edición de obra
+  const [obraForm, setObraForm] = useState<Partial<Obra>>({
+    id_obra: '',
+    codigo: '',
+    nombre: '',
+    estado: '',
+    fecha_inicio: '',
+    fecha_fin_estimada: '',
+    responsable: '',
+    descripcion: '',
+    provincia: '',
+    municipio: '',
+    nivel: '',
+    no_aula: undefined,
+    observacion_legal: '',
+    observacion_financiero: '',
+    latitud: '',
+    longitud: '',
+    distrito_minerd_sigede: '',
+    fecha_inauguracion: ''
+  });
+  const [obraId, setObraId] = useState<string>('');
+  const [loadingObra, setLoadingObra] = useState(false);
+  const [savingObra, setSavingObra] = useState(false);
+  const [obraMessage, setObraMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [obraActualId, setObraActualId] = useState<number | null>(null);
 
   const resetMessages = () => {
     setError(null);
@@ -224,9 +261,156 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
     }));
   };
 
+  // Buscar obra por ID
+  const handleBuscarObra = async () => {
+    if (!obraId.trim()) {
+      setObraMessage({ type: 'error', text: 'Por favor ingrese un ID de obra' });
+      return;
+    }
+
+    try {
+      setLoadingObra(true);
+      setObraMessage(null);
+      
+      // Buscar por codigo o id (sin validación estricta de formato)
+      const idObraNormalizado = obraId.trim().toUpperCase();
+
+      const obra = await obrasService.obtenerObraPorIdObra(idObraNormalizado);
+      
+      if (!obra) {
+        setObraMessage({ type: 'error', text: `No se encontró una obra con el ID: ${idObraNormalizado}` });
+        setObraForm({
+          id_obra: '',
+          codigo: '',
+          nombre: '',
+          estado: '',
+          fecha_inicio: '',
+          fecha_fin_estimada: '',
+          responsable: '',
+          descripcion: '',
+          provincia: '',
+          municipio: '',
+          nivel: '',
+          no_aula: undefined,
+          observacion_legal: '',
+          observacion_financiero: '',
+          latitud: '',
+          longitud: '',
+          distrito_minerd_sigede: '',
+          fecha_inauguracion: ''
+        });
+        setObraActualId(null);
+        return;
+      }
+
+      // Llenar el formulario con los datos de la obra
+      setObraForm({
+        id_obra: obra.id_obra || '',
+        codigo: obra.codigo || '',
+        nombre: obra.nombre || '',
+        estado: obra.estado || '',
+        fecha_inicio: obra.fecha_inicio || '',
+        fecha_fin_estimada: obra.fecha_fin_estimada || '',
+        responsable: obra.responsable || '',
+        descripcion: obra.descripcion || '',
+        provincia: obra.provincia || '',
+        municipio: obra.municipio || '',
+        nivel: obra.nivel || '',
+        no_aula: obra.no_aula || undefined,
+        observacion_legal: obra.observacion_legal || '',
+        observacion_financiero: obra.observacion_financiero || '',
+        latitud: obra.latitud || '',
+        longitud: obra.longitud || '',
+        distrito_minerd_sigede: obra.distrito_minerd_sigede || '',
+        fecha_inauguracion: obra.fecha_inauguracion || ''
+      });
+      setObraActualId(obra.id);
+      setObraMessage({ type: 'success', text: `Obra encontrada: ${obra.nombre}` });
+    } catch (err: any) {
+      setObraMessage({ type: 'error', text: err.message || 'Error al buscar la obra' });
+      setObraActualId(null);
+    } finally {
+      setLoadingObra(false);
+    }
+  };
+
+  // Actualizar obra
+  const handleActualizarObra = async () => {
+    if (!obraActualId) {
+      setObraMessage({ type: 'error', text: 'Primero debe buscar una obra existente' });
+      return;
+    }
+
+    if (!obraForm.nombre || !obraForm.estado) {
+      setObraMessage({ type: 'error', text: 'Los campos Nombre y Estado son obligatorios' });
+      return;
+    }
+
+    if (!obraForm.id_obra || obraForm.id_obra.trim() === '') {
+      setObraMessage({ type: 'error', text: 'El campo ID de Obra (OB-0000 o MT-0000) es obligatorio' });
+      return;
+    }
+
+    try {
+      setSavingObra(true);
+      setObraMessage(null);
+
+      // Normalizar id_obra si está presente
+      let idObraNormalizado = obraForm.id_obra?.trim().toUpperCase();
+      if (idObraNormalizado) {
+        const idObraPattern = /^(OB|MT)-\d{4}$/;
+        if (!idObraPattern.test(idObraNormalizado)) {
+          setObraMessage({ type: 'error', text: 'El ID de obra debe tener el formato OB-0000 o MT-0000 (4 dígitos)' });
+          setSavingObra(false);
+          return;
+        }
+      }
+
+      const updates: Partial<Obra> = {
+        id_obra: idObraNormalizado || undefined,
+        codigo: obraForm.codigo || undefined,
+        nombre: obraForm.nombre,
+        estado: obraForm.estado,
+        fecha_inicio: obraForm.fecha_inicio || undefined,
+        fecha_fin_estimada: obraForm.fecha_fin_estimada || undefined,
+        responsable: obraForm.responsable || undefined,
+        descripcion: obraForm.descripcion || undefined,
+        provincia: obraForm.provincia || undefined,
+        municipio: obraForm.municipio || undefined,
+        nivel: obraForm.nivel || undefined,
+        no_aula: obraForm.no_aula || undefined,
+        observacion_legal: obraForm.observacion_legal || undefined,
+        observacion_financiero: obraForm.observacion_financiero || undefined,
+        latitud: obraForm.latitud || undefined,
+        longitud: obraForm.longitud || undefined,
+        distrito_minerd_sigede: obraForm.distrito_minerd_sigede || undefined,
+        fecha_inauguracion: obraForm.fecha_inauguracion || undefined
+      };
+
+      await obrasService.actualizarObra(obraActualId, updates);
+      setObraMessage({ type: 'success', text: 'Obra actualizada exitosamente' });
+      
+      if (onUploadComplete) {
+        onUploadComplete();
+      }
+    } catch (err: any) {
+      setObraMessage({ type: 'error', text: err.message || 'Error al actualizar la obra' });
+    } finally {
+      setSavingObra(false);
+    }
+  };
+
+  const handleObraFormChange = (field: keyof Obra) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const value = event.target.value;
+    setObraForm((prev) => ({
+      ...prev,
+      [field]: field === 'no_aula' ? (value ? parseInt(value) : undefined) : value
+    }));
+  };
+
   return (
-    <div className="bg-white rounded-lg shadow-lg p-0">
-      <div className="space-y-3 sm:space-y-4">
+    <div className="bg-white rounded-lg shadow-lg">
+      <div className="space-y-3 sm:space-y-4 p-4 sm:p-6">
         <h3 className="text-lg sm:text-xl font-semibold">Carga de archivo</h3>
 
         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
@@ -394,6 +578,381 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
               Plantilla Excel
             </button>
           </div>
+        </div>
+
+        <hr className="my-6 border-gray-200" />
+
+        {/* Formulario de edición de obra */}
+        <div className="space-y-6">
+          {/* Encabezado de la sección */}
+          <div className="bg-gradient-to-r from-[#42A5F5] to-blue-600 rounded-lg shadow-md p-6 text-white">
+            <div className="flex items-center gap-3 mb-2">
+              <EditIcon className="text-2xl" />
+              <h4 className="text-xl font-semibold">Editar Obra</h4>
+            </div>
+            <p className="text-blue-50 text-sm">
+              Busque una obra por su ID (OB-0000 o MT-0000) para cargar y editar su información.
+            </p>
+          </div>
+
+          {/* Búsqueda de obra - Card destacado */}
+          <div className="bg-white border-2 border-[#42A5F5] rounded-lg shadow-lg p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <SearchIcon className="text-[#42A5F5] text-xl" />
+              <h5 className="text-lg font-semibold text-gray-800">Buscar Obra</h5>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                ID de Obra (OB-0000, MT-0000)
+              </label>
+              <div className="flex flex-col sm:flex-row gap-3 items-start">
+                <div className="flex-1 w-full">
+                  <input
+                    type="text"
+                    placeholder="Ej: OB-0000 o MT-0000"
+                    value={obraId}
+                    onChange={(e) => setObraId(e.target.value.toUpperCase())}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        handleBuscarObra();
+                      }
+                    }}
+                    pattern="^(OB|MT)-\d{4}$"
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all text-base font-mono"
+                  />
+                </div>
+                <button
+                  onClick={handleBuscarObra}
+                  disabled={loadingObra || !obraId.trim()}
+                  className="inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-lg shadow-md text-base font-medium text-white bg-[#42A5F5] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#42A5F5] disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105 whitespace-nowrap"
+                >
+                  <SearchIcon className="mr-2" />
+                  {loadingObra ? 'Buscando...' : 'Buscar Obra'}
+                </button>
+              </div>
+              <p className="text-xs text-gray-500">Formato: OB-0000 o MT-0000 (4 dígitos)</p>
+            </div>
+
+            {obraMessage && (
+              <div className={`mt-4 px-4 py-3 rounded-lg border-2 ${
+                obraMessage.type === 'success' 
+                  ? 'bg-green-50 border-green-300 text-green-800' 
+                  : 'bg-red-50 border-red-300 text-red-800'
+              }`}>
+                <div className="flex items-center gap-2">
+                  {obraMessage.type === 'success' ? (
+                    <CheckCircleIcon className="text-green-600" />
+                  ) : (
+                    <InfoIcon className="text-red-600" />
+                  )}
+                  <span className="font-medium">{obraMessage.text}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Formulario de obra - Solo se muestra si hay una obra cargada */}
+          {obraActualId && (
+            <div className="space-y-6">
+              {/* Sección: Información Básica */}
+              <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+                <div className="flex items-center gap-3 mb-6 pb-3 border-b border-gray-200">
+                  <InfoIcon className="text-[#42A5F5] text-xl" />
+                  <h5 className="text-lg font-semibold text-gray-800">Información Básica</h5>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      ID de Obra (OB-0000, MT-0000) <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.id_obra || ''}
+                      onChange={(e) => {
+                        const value = e.target.value.toUpperCase();
+                        handleObraFormChange('id_obra')({ target: { value } } as any);
+                      }}
+                      placeholder="OB-0000 o MT-0000"
+                      pattern="^(OB|MT)-\d{4}$"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all font-mono"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Formato: OB-0000 o MT-0000 (4 dígitos)</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Código
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.codigo || ''}
+                      onChange={handleObraFormChange('codigo')}
+                      placeholder="123-456"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Nombre de la Obra <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.nombre || ''}
+                      onChange={handleObraFormChange('nombre')}
+                      required
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Estado <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={obraForm.estado || ''}
+                      onChange={handleObraFormChange('estado')}
+                      required
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all bg-white"
+                    >
+                      <option value="">Seleccione un estado</option>
+                      {ESTADOS_OPCIONES.map((estado) => (
+                        <option key={estado} value={estado}>
+                          {estado}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <PersonIcon className="inline mr-1 text-gray-500" style={{ fontSize: '18px', verticalAlign: 'middle' }} />
+                      Responsable / Contratista
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.responsable || ''}
+                      onChange={handleObraFormChange('responsable')}
+                      placeholder="Nombre del responsable"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Descripción
+                    </label>
+                    <textarea
+                      value={obraForm.descripcion || ''}
+                      onChange={handleObraFormChange('descripcion')}
+                      rows={3}
+                      placeholder="Descripción detallada de la obra..."
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all resize-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Sección: Ubicación */}
+              <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+                <div className="flex items-center gap-3 mb-6 pb-3 border-b border-gray-200">
+                  <LocationOnIcon className="text-[#42A5F5] text-xl" />
+                  <h5 className="text-lg font-semibold text-gray-800">Ubicación</h5>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Provincia
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.provincia || ''}
+                      onChange={handleObraFormChange('provincia')}
+                      placeholder="Nombre de la provincia"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Municipio
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.municipio || ''}
+                      onChange={handleObraFormChange('municipio')}
+                      placeholder="Nombre del municipio"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Nivel Educativo
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.nivel || ''}
+                      onChange={handleObraFormChange('nivel')}
+                      placeholder="Inicial, Primario, Secundario, etc."
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Número de Aula
+                    </label>
+                    <input
+                      type="number"
+                      value={obraForm.no_aula || ''}
+                      onChange={handleObraFormChange('no_aula')}
+                      placeholder="Ej: 1"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Latitud
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.latitud || ''}
+                      onChange={handleObraFormChange('latitud')}
+                      placeholder="Ej: 18.4861"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Longitud
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.longitud || ''}
+                      onChange={handleObraFormChange('longitud')}
+                      placeholder="Ej: -69.9312"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Distrito MINERD SIGEDE
+                    </label>
+                    <input
+                      type="text"
+                      value={obraForm.distrito_minerd_sigede || ''}
+                      onChange={handleObraFormChange('distrito_minerd_sigede')}
+                      placeholder="Código del distrito"
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Sección: Fechas */}
+              <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+                <div className="flex items-center gap-3 mb-6 pb-3 border-b border-gray-200">
+                  <CalendarTodayIcon className="text-[#42A5F5] text-xl" />
+                  <h5 className="text-lg font-semibold text-gray-800">Fechas Importantes</h5>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Fecha de Inicio
+                    </label>
+                    <input
+                      type="date"
+                      value={obraForm.fecha_inicio || ''}
+                      onChange={handleObraFormChange('fecha_inicio')}
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Fecha Fin Estimada
+                    </label>
+                    <input
+                      type="date"
+                      value={obraForm.fecha_fin_estimada || ''}
+                      onChange={handleObraFormChange('fecha_fin_estimada')}
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Fecha de Inauguración
+                    </label>
+                    <input
+                      type="date"
+                      value={obraForm.fecha_inauguracion || ''}
+                      onChange={handleObraFormChange('fecha_inauguracion')}
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Sección: Observaciones */}
+              <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+                <div className="flex items-center gap-3 mb-6 pb-3 border-b border-gray-200">
+                  <DescriptionIcon className="text-[#42A5F5] text-xl" />
+                  <h5 className="text-lg font-semibold text-gray-800">Observaciones</h5>
+                </div>
+                <div className="space-y-5">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Observación Legal
+                    </label>
+                    <textarea
+                      value={obraForm.observacion_legal || ''}
+                      onChange={handleObraFormChange('observacion_legal')}
+                      rows={3}
+                      placeholder="Observaciones del área legal..."
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all resize-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Observación Financiero
+                    </label>
+                    <textarea
+                      value={obraForm.observacion_financiero || ''}
+                      onChange={handleObraFormChange('observacion_financiero')}
+                      rows={3}
+                      placeholder="Observaciones del área financiero..."
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-[#42A5F5] transition-all resize-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Botón de guardar */}
+              <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg shadow-lg p-6">
+                <div className="flex items-center justify-between">
+                  <div className="text-white">
+                    <p className="font-semibold text-lg mb-1">¿Listo para guardar los cambios?</p>
+                    <p className="text-sm text-green-50">Asegúrate de revisar toda la información antes de actualizar.</p>
+                  </div>
+                  <button
+                    onClick={handleActualizarObra}
+                    disabled={savingObra}
+                    className="inline-flex items-center px-8 py-3 border-2 border-white rounded-lg shadow-lg text-base font-semibold text-white bg-white bg-opacity-20 hover:bg-opacity-30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105"
+                  >
+                    <SaveIcon className="mr-2" />
+                    {savingObra ? 'Guardando...' : 'Guardar Cambios'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

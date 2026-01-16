@@ -19,7 +19,7 @@ class Tramite {
     this.updated_at = data.updated_at;
   }
 
-  // Crear nuevo trámite
+  // Crear nuevo tr?mite
   static async create(data) {
     return new Promise((resolve, reject) => {
       const db = getDatabase();
@@ -32,7 +32,7 @@ class Tramite {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
-      db.run(sql, [
+      const params = [
         data.id,
         data.titulo,
         data.nombre_destinatario,
@@ -42,38 +42,57 @@ class Tramite {
         codigoBarras,
         data.archivo_pdf || null,
         data.nombre_archivo || null
-      ], function(err) {
+      ];
+
+      logger.info(`Intentando crear tr?mite con ID: ${data.id}`);
+      logger.info(`Par?metros: ${JSON.stringify(params)}`);
+
+      db.run(sql, params, function(err) {
         if (err) {
-          logger.error('Error al crear trámite:', err);
+          logger.error('Error al crear tr?mite:', err);
+          logger.error(`SQL: ${sql}`);
+          logger.error(`Par?metros: ${JSON.stringify(params)}`);
           reject(err);
         } else {
-          logger.info(`Trámite creado con ID: ${data.id}`);
-          resolve(new Tramite({ ...data, codigo_barras: codigoBarras }));
+          logger.info(`Tr?mite insertado exitosamente. ID: ${data.id}, lastID: ${this.lastID}, changes: ${this.changes}`);
+          // Obtener el tr?mite reci?n creado para incluir fecha_creacion de la BD
+          Tramite.findById(data.id)
+            .then(tramite => {
+              logger.info(`Tr?mite recuperado de BD: ${JSON.stringify(tramite)}`);
+              resolve(tramite);
+            })
+            .catch(err => {
+              logger.error('Error al recuperar tr?mite despu?s de crear:', err);
+              reject(err);
+            });
         }
       });
     });
   }
 
-  // Buscar trámite por ID
+  // Buscar tr?mite por ID
   static async findById(id) {
     return new Promise((resolve, reject) => {
       const db = getDatabase();
       const sql = 'SELECT * FROM tramites WHERE id = ?';
 
+      logger.info(`Buscando tr?mite con ID: ${id}`);
       db.get(sql, [id], (err, row) => {
         if (err) {
-          logger.error('Error al buscar trámite por ID:', err);
+          logger.error('Error al buscar tr?mite por ID:', err);
           reject(err);
         } else if (!row) {
-          reject(new Error('Trámite no encontrado'));
+          logger.warn(`Tr?mite con ID ${id} no encontrado en la base de datos`);
+          reject(new Error('Tr?mite no encontrado'));
         } else {
+          logger.info(`Tr?mite encontrado: ${JSON.stringify(row)}`);
           resolve(new Tramite(row));
         }
       });
     });
   }
 
-  // Buscar trámites con filtros
+  // Buscar tr?mites con filtros
   static async find(filters = {}) {
     return new Promise((resolve, reject) => {
       const db = getDatabase();
@@ -113,11 +132,16 @@ class Tramite {
         }
       }
 
+      logger.info(`Buscando trámites con filtros: ${JSON.stringify(filters)}`);
+      logger.info(`SQL: ${sql}`);
+      logger.info(`Parámetros: ${JSON.stringify(params)}`);
+
       db.all(sql, params, (err, rows) => {
         if (err) {
           logger.error('Error al buscar trámites:', err);
           reject(err);
         } else {
+          logger.info(`Encontrados ${rows.length} trámites en la base de datos`);
           const tramites = rows.map(row => new Tramite(row));
           resolve(tramites);
         }
@@ -125,7 +149,7 @@ class Tramite {
     });
   }
 
-  // Contar trámites
+  // Contar tr?mites
   static async count(filters = {}) {
     return new Promise((resolve, reject) => {
       const db = getDatabase();
@@ -156,7 +180,7 @@ class Tramite {
 
       db.get(sql, params, (err, row) => {
         if (err) {
-          logger.error('Error al contar trámites:', err);
+          logger.error('Error al contar tr?mites:', err);
           reject(err);
         } else {
           resolve(row.total);
@@ -165,7 +189,7 @@ class Tramite {
     });
   }
 
-  // Actualizar trámite
+  // Actualizar tr?mite
   async update(data) {
     return new Promise((resolve, reject) => {
       const db = getDatabase();
@@ -193,10 +217,10 @@ class Tramite {
         this.id
       ], (err) => {
         if (err) {
-          logger.error('Error al actualizar trámite:', err);
+          logger.error('Error al actualizar tr?mite:', err);
           reject(err);
         } else {
-          logger.info(`Trámite ${this.id} actualizado`);
+          logger.info(`Tr?mite ${this.id} actualizado`);
           Object.assign(this, data);
           resolve(this);
         }
@@ -204,7 +228,7 @@ class Tramite {
     });
   }
 
-  // Eliminar trámite
+  // Eliminar tr?mite
   async delete() {
     return new Promise((resolve, reject) => {
       const db = getDatabase();
@@ -224,14 +248,14 @@ class Tramite {
         }
       });
 
-      // Eliminar trámite
+      // Eliminar tr?mite
       const sql = 'DELETE FROM tramites WHERE id = ?';
       db.run(sql, [this.id], (err) => {
         if (err) {
-          logger.error('Error al eliminar trámite:', err);
+          logger.error('Error al eliminar tr?mite:', err);
           reject(err);
         } else {
-          logger.info(`Trámite ${this.id} eliminado`);
+          logger.info(`Tr?mite ${this.id} eliminado`);
           resolve();
         }
       });
@@ -280,15 +304,25 @@ class Tramite {
           logger.error('Error al registrar movimiento:', err);
           reject(err);
         } else {
-          logger.info(`Movimiento registrado para trámite ${this.id}`);
-          resolve({
-            id: this.lastID,
-            tramite_id: this.id,
-            area_origen: data.area_origen,
-            area_destino: data.area_destino,
-            fecha_movimiento: new Date().toISOString(),
-            observaciones: data.observaciones,
-            usuario: data.usuario
+          logger.info(`Movimiento registrado para tr?mite ${this.id}`);
+          // Obtener el movimiento reci?n creado para incluir fecha_movimiento de la BD
+          const getMovimientoSql = 'SELECT * FROM movimientos_tramites WHERE id = ?';
+          db.get(getMovimientoSql, [this.lastID], (err, row) => {
+            if (err) {
+              logger.error('Error al obtener movimiento:', err);
+              // Si falla, devolver con fecha manual como fallback
+              resolve({
+                id: this.lastID,
+                tramite_id: this.id,
+                area_origen: data.area_origen,
+                area_destino: data.area_destino,
+                fecha_movimiento: new Date().toISOString(),
+                observaciones: data.observaciones,
+                usuario: data.usuario
+              });
+            } else {
+              resolve(row);
+            }
           });
         }
       });

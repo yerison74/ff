@@ -56,9 +56,39 @@ export const obrasService = {
         query = query.lte('fecha_inauguracion', filtros.fechaInauguracionHasta);
       }
 
-      // Búsqueda por texto (nombre, id_obra o código)
+      // Búsqueda por texto - busca en TODOS los campos posibles
+      // NOTA: id_obra no existe en la BD, solo usamos campos que existen
       if (filtros.search) {
-        query = query.or(`nombre.ilike.%${filtros.search}%,id_obra.ilike.%${filtros.search}%,codigo.ilike.%${filtros.search}%`);
+        const searchTerm = filtros.search.trim();
+        const searchPattern = `%${searchTerm}%`;
+        
+        // Verificar si es numérico (ID interno de Supabase)
+        const isNumeric = /^\d+$/.test(searchTerm);
+        
+        // Construir búsqueda en todos los campos que existen
+        let searchConditions: string[] = [];
+        
+        // Si es numérico, buscar también por ID exacto
+        if (isNumeric) {
+          searchConditions.push(`id.eq.${searchTerm}`);
+        }
+        
+        // Buscar en todos los campos de texto que existen en la BD
+        // NO incluir id_obra porque no existe en Supabase
+        searchConditions.push(
+          `codigo.ilike.${searchPattern}`, // Código (formato 0000-0000) - esto es "codigo" en la API
+          `nombre.ilike.${searchPattern}`,
+          `estado.ilike.${searchPattern}`,
+          `responsable.ilike.${searchPattern}`,
+          `descripcion.ilike.${searchPattern}`,
+          `provincia.ilike.${searchPattern}`,
+          `municipio.ilike.${searchPattern}`,
+          `nivel.ilike.${searchPattern}`,
+          `distrito_minerd_sigede.ilike.${searchPattern}`
+        );
+        
+        // Aplicar búsqueda OR en todos los campos
+        query = query.or(searchConditions.join(','));
       }
 
       // Ordenar por fecha de creación descendente
@@ -87,7 +117,85 @@ export const obrasService = {
   },
 
   /**
-   * Obtener una obra por ID
+   * Obtener una obra por cualquier identificador
+   * Busca en: id (numérico), codigo (0000-0000), o cualquier campo
+   * NOTA: id_obra NO existe en la BD de Supabase
+   * - "codigo" = formato 0000-0000 (almacenado en codigo)
+   * - "id" en la API probablemente se refiere al codigo o al id numérico
+   */
+  obtenerObraPorIdObra: async (idObra: string): Promise<Obra | null> => {
+    try {
+      const idObraNormalizado = idObra.trim().toUpperCase();
+      const searchPattern = `%${idObraNormalizado}%`;
+      
+      // Verificar si es numérico (ID interno de Supabase)
+      const isNumeric = /^\d+$/.test(idObraNormalizado);
+      
+      // Intentar búsqueda exacta primero
+      // 1. Por codigo (0000-0000) - esto es "codigo" en la API
+      let { data, error } = await supabase
+        .from('obras')
+        .select('*')
+        .eq('codigo', idObraNormalizado)
+        .single();
+
+      // 2. Si es numérico, buscar por ID interno de Supabase
+      if (error && error.code === 'PGRST116' && isNumeric) {
+        const idNumerico = parseInt(idObraNormalizado);
+        const result = await supabase
+          .from('obras')
+          .select('*')
+          .eq('id', idNumerico)
+          .single();
+        
+        if (!result.error && result.data) {
+          return result.data;
+        }
+        error = result.error;
+      }
+
+      // 3. Si aún no encuentra, buscar en todos los campos con LIKE (sin id_obra)
+      if (error && error.code === 'PGRST116') {
+        const { data: searchData, error: searchError } = await supabase
+          .from('obras')
+          .select('*')
+          .or(
+            `codigo.ilike.${searchPattern},` +
+            `nombre.ilike.${searchPattern},` +
+            `estado.ilike.${searchPattern},` +
+            `responsable.ilike.${searchPattern},` +
+            `provincia.ilike.${searchPattern},` +
+            `municipio.ilike.${searchPattern}`
+          )
+          .limit(1);
+        
+        if (!searchError && searchData && searchData.length > 0) {
+          return searchData[0];
+        }
+      }
+
+      // Si hay error y no es "no encontrado", lanzar error
+      if (error) {
+        // Si no se encuentra, retornar null
+        if (error.code === 'PGRST116') {
+          return null;
+        }
+        throw error;
+      }
+
+      return data;
+    } catch (error: any) {
+      console.error('Error al obtener obra por id_obra:', error);
+      // Si no se encuentra, retornar null en lugar de lanzar error
+      if (error.code === 'PGRST116') {
+        return null;
+      }
+      throw new Error(error.message || 'Error al obtener obra');
+    }
+  },
+
+  /**
+   * Obtener una obra por ID (numérico interno)
    */
   obtenerObraPorId: async (id: number): Promise<Obra> => {
     try {
@@ -106,6 +214,7 @@ export const obrasService = {
       throw new Error(error.message || 'Error al obtener obra');
     }
   },
+
 
   /**
    * Crear una nueva obra

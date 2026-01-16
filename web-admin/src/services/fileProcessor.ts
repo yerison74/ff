@@ -71,27 +71,27 @@ export const procesarArchivoXml = async (file: File): Promise<{
               // Validar que id_obra esté presente (obligatorio)
               if (!obra.id_obra || obra.id_obra.trim() === '') {
                 resultados.fallidas++;
-                resultados.errores.push(`Obra sin ID (id_obra es obligatorio, formato: OB-0001 o MT-0001)`);
+                resultados.errores.push(`Obra sin ID (id_obra es obligatorio, formato: OB-0000 o MT-0000)`);
                 continue;
               }
               
-              // Validar formato de id_obra (OB-0001 o MT-0001)
-              const idObraPattern = /^(OB|MT)-\d{4}$/;
-              if (!idObraPattern.test(obra.id_obra.trim())) {
+              // Validar formato de id_obra (OB-0000 o MT-0000)
+              const idObraPattern = /^(OB|MT)-\d{4}$/i;
+              const idObraNormalizado = obra.id_obra.trim().toUpperCase();
+              if (!idObraPattern.test(idObraNormalizado)) {
                 resultados.fallidas++;
-                resultados.errores.push(`ID inválido: "${obra.id_obra}". Debe ser OB-0001 o MT-0001`);
+                resultados.errores.push(`ID inválido: "${obra.id_obra}". Debe ser OB-0000 o MT-0000 (4 dígitos)`);
                 continue;
               }
               
               // El campo 'id_obra' es el identificador principal
               // Buscar si ya existe una obra con ese id_obra
-              const idObraBuscar = obra.id_obra.trim();
-              console.log(`🔍 Buscando obra con ID: "${idObraBuscar}"`);
+              console.log(`🔍 Buscando obra con ID: "${idObraNormalizado}"`);
               
               const { data: obrasExistentes, error: searchError } = await supabase
                 .from('obras')
                 .select('*')
-                .eq('id_obra', idObraBuscar)
+                .eq('id_obra', idObraNormalizado)
                 .limit(1);
 
               if (searchError) {
@@ -103,20 +103,26 @@ export const procesarArchivoXml = async (file: File): Promise<{
               
               if (obraExistente) {
                 // Actualizar obra existente
-                console.log(`✅ ACTUALIZANDO obra con ID "${idObraBuscar}" (ID en BD: ${obraExistente.id})`);
-                // Filtrar solo undefined (null está permitido en la BD)
-                const obraParaActualizar = Object.fromEntries(
-                  Object.entries(obra).filter(([_, v]) => v !== undefined)
-                ) as Partial<Omit<Obra, 'id' | 'created_at' | 'updated_at'>>;
+                console.log(`✅ ACTUALIZANDO obra con ID "${idObraNormalizado}" (ID en BD: ${obraExistente.id})`);
+                // Asegurar que id_obra esté normalizado
+                const obraParaActualizar = {
+                  ...Object.fromEntries(
+                    Object.entries(obra).filter(([_, v]) => v !== undefined)
+                  ),
+                  id_obra: idObraNormalizado
+                } as Partial<Omit<Obra, 'id' | 'created_at' | 'updated_at'>>;
                 await obrasService.actualizarObra(obraExistente.id, obraParaActualizar);
                 resultados.actualizadas++;
               } else {
                 // Crear nueva obra
-                console.log(`➕ CREANDO nueva obra con ID "${idObraBuscar}"`);
-                // Filtrar solo undefined (null está permitido en la BD)
-                const obraParaCrear = Object.fromEntries(
-                  Object.entries(obra).filter(([_, v]) => v !== undefined)
-                ) as Omit<Obra, 'id' | 'created_at' | 'updated_at'>;
+                console.log(`➕ CREANDO nueva obra con ID "${idObraNormalizado}"`);
+                // Asegurar que id_obra esté normalizado
+                const obraParaCrear = {
+                  ...Object.fromEntries(
+                    Object.entries(obra).filter(([_, v]) => v !== undefined)
+                  ),
+                  id_obra: idObraNormalizado
+                } as Omit<Obra, 'id' | 'created_at' | 'updated_at'>;
                 await obrasService.crearObra(obraParaCrear);
                 resultados.creadas++;
               }
@@ -193,27 +199,27 @@ export const procesarArchivoExcel = async (file: File): Promise<{
             // Validar que id_obra esté presente (obligatorio)
             if (!obra.id_obra || obra.id_obra.trim() === '') {
               resultados.fallidas++;
-              resultados.errores.push('Fila sin ID (id_obra es obligatorio, formato: OB-0001 o MT-0001). Columnas encontradas: ' + JSON.stringify(Object.keys(row)));
+              resultados.errores.push('Fila sin ID (id_obra es obligatorio, formato: OB-0000 o MT-0000). Columnas encontradas: ' + JSON.stringify(Object.keys(row)));
               continue;
             }
             
-            // Validar formato de id_obra (OB-0001 o MT-0001)
-            const idObraPattern = /^(OB|MT)-\d{4}$/;
-            if (!idObraPattern.test(obra.id_obra.trim())) {
+            // Validar formato de id_obra (OB-0000 o MT-0000)
+            const idObraPattern = /^(OB|MT)-\d{4}$/i;
+            const idObraNormalizado = obra.id_obra.trim().toUpperCase();
+            if (!idObraPattern.test(idObraNormalizado)) {
               resultados.fallidas++;
-              resultados.errores.push(`ID inválido: "${obra.id_obra}". Debe ser OB-0001 o MT-0001`);
+              resultados.errores.push(`ID inválido: "${obra.id_obra}". Debe ser OB-0000 o MT-0000 (4 dígitos)`);
               continue;
             }
             
             // El campo 'id_obra' es el identificador principal
             // Buscar si ya existe una obra con ese id_obra
-            const idObraBuscar = obra.id_obra.trim();
-            console.log(`🔍 Buscando obra con ID: "${idObraBuscar}"`);
+            console.log(`🔍 Buscando obra con ID: "${idObraNormalizado}"`);
             
             const { data: obrasExistentes, error: searchError } = await supabase
               .from('obras')
               .select('*')
-              .eq('id_obra', idObraBuscar)
+              .eq('id_obra', idObraNormalizado)
               .limit(1);
 
             if (searchError) {
@@ -225,20 +231,26 @@ export const procesarArchivoExcel = async (file: File): Promise<{
             
             if (obraExistente) {
               // Actualizar obra existente
-              console.log(`✅ ACTUALIZANDO obra con ID "${idObraBuscar}" (ID en BD: ${obraExistente.id})`);
-              // Filtrar solo undefined (null está permitido en la BD)
-              const obraParaActualizar = Object.fromEntries(
-                Object.entries(obra).filter(([_, v]) => v !== undefined)
-              ) as Partial<Omit<Obra, 'id' | 'created_at' | 'updated_at'>>;
+              console.log(`✅ ACTUALIZANDO obra con ID "${idObraNormalizado}" (ID en BD: ${obraExistente.id})`);
+              // Asegurar que id_obra esté normalizado
+              const obraParaActualizar = {
+                ...Object.fromEntries(
+                  Object.entries(obra).filter(([_, v]) => v !== undefined)
+                ),
+                id_obra: idObraNormalizado
+              } as Partial<Omit<Obra, 'id' | 'created_at' | 'updated_at'>>;
               await obrasService.actualizarObra(obraExistente.id, obraParaActualizar);
               resultados.actualizadas++;
             } else {
               // Crear nueva obra
-              console.log(`➕ CREANDO nueva obra con ID "${idObraBuscar}"`);
-              // Filtrar solo undefined (null está permitido en la BD)
-              const obraParaCrear = Object.fromEntries(
-                Object.entries(obra).filter(([_, v]) => v !== undefined)
-              ) as Omit<Obra, 'id' | 'created_at' | 'updated_at'>;
+              console.log(`➕ CREANDO nueva obra con ID "${idObraNormalizado}"`);
+              // Asegurar que id_obra esté normalizado
+              const obraParaCrear = {
+                ...Object.fromEntries(
+                  Object.entries(obra).filter(([_, v]) => v !== undefined)
+                ),
+                id_obra: idObraNormalizado
+              } as Omit<Obra, 'id' | 'created_at' | 'updated_at'>;
               await obrasService.crearObra(obraParaCrear);
               resultados.creadas++;
             }
@@ -345,12 +357,16 @@ const mapearObraDesdeXml = (obraXml: any): Omit<Obra, 'id' | 'created_at' | 'upd
     }
   };
 
-  // Extraer id_obra (OB-0001, MT-0001) y codigo (número con guion) por separado
+  // Extraer id_obra (OB-0000, MT-0000) - identificador principal
   const idObra = getValue(obraXml.id_obra) || getValue(obraXml.id) || getValue(obraXml['@_id']) || '';
-  const codigo = getValue(obraXml.codigo) || '';
+  // Normalizar a mayúsculas
+  const idObraNormalizado = idObra.trim().toUpperCase();
+  
+  // Extraer codigo (número con guion)
+  const codigo = getValue(obraXml.codigo) || getValue(obraXml.codigo_contrato) || '';
 
   return {
-    id_obra: idObra, // ID de la obra (OB-0001, MT-0001) - OBLIGATORIO
+    id_obra: idObraNormalizado || null, // ID de la obra (OB-0000, MT-0000) - OBLIGATORIO
     codigo: codigo || null, // Código de contrato (número con guion)
     nombre: getValue(obraXml.nombre) || '',
     estado: getValue(obraXml.estado) || 'NO ESPECIFICADO',
@@ -468,16 +484,17 @@ const mapearObraDesdeExcel = (row: any): Omit<Obra, 'id' | 'created_at' | 'updat
     }
   };
 
-  // Extraer id_obra (OB-0001, MT-0001) y codigo (número con guion) por separado
-  // id_obra es el identificador principal (OB-0001, MT-0001)
+  // Extraer id_obra (OB-0000, MT-0000) - identificador principal
   const idObra = getValue(row.id_obra) || 
                  getValue(row['ID OBRA']) || 
-                 getValue(row['ID OBRA']) || 
+                 getValue(row['ID_OBRA']) || 
                  getValue(row.id) || 
                  getValue(row.ID) || 
                  getValue(row.Id) || 
                  getValue(row['ID SIGEDE']) ||
                  '';
+  // Normalizar a mayúsculas
+  const idObraNormalizado = idObra.trim().toUpperCase();
   
   // codigo es el número de contrato (número con guion, ej: 123-456)
   const codigo = getValue(row.codigo) || 
@@ -485,10 +502,11 @@ const mapearObraDesdeExcel = (row: any): Omit<Obra, 'id' | 'created_at' | 'updat
                  getValue(row.CODIGO) || 
                  getValue(row['NO. CONTRATO']) ||
                  getValue(row['No. Contrato']) ||
+                 getValue(row['CÓDIGO']) ||
                  '';
 
   return {
-    id_obra: idObra, // ID de la obra (OB-0001, MT-0001) - OBLIGATORIO
+    id_obra: idObraNormalizado || null, // ID de la obra (OB-0000, MT-0000) - OBLIGATORIO
     codigo: codigo || null, // Código de contrato (número con guion)
     nombre: getValue(row.nombre) || getValue(row.Nombre) || getValue(row.NOMBRE) || '',
     estado: getValue(row.estado) || getValue(row.Estado) || getValue(row.ESTADO) || 'NO ESPECIFICADO',

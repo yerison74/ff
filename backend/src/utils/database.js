@@ -27,6 +27,7 @@ function createTables() {
     const createObrasTable = `
       CREATE TABLE IF NOT EXISTS obras (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_obra VARCHAR(50) UNIQUE, -- ID de la obra (formato: OB-0000 o MT-0000)
         codigo VARCHAR(50) UNIQUE NOT NULL,
         nombre VARCHAR(255) NOT NULL,
         estado VARCHAR(50) NOT NULL,
@@ -171,6 +172,7 @@ function createTables() {
 function addNewColumns() {
   return new Promise((resolve, reject) => {
     const columns = [
+      { name: 'id_obra', type: 'VARCHAR(50)' },
       { name: 'provincia', type: 'VARCHAR(100)' },
       { name: 'municipio', type: 'VARCHAR(100)' },
       { name: 'nivel', type: 'VARCHAR(50)' },

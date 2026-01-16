@@ -6,6 +6,7 @@
 -- Tabla de obras
 CREATE TABLE IF NOT EXISTS obras (
   id SERIAL PRIMARY KEY,
+  id_obra VARCHAR(50) UNIQUE, -- ID de la obra (formato: OB-0000 o MT-0000)
   codigo VARCHAR(50) UNIQUE NOT NULL,
   nombre VARCHAR(255) NOT NULL,
   estado VARCHAR(50) NOT NULL,
@@ -83,6 +84,7 @@ CREATE TABLE IF NOT EXISTS historial_uploads (
 -- ============================================
 
 CREATE INDEX IF NOT EXISTS idx_obras_codigo ON obras(codigo);
+CREATE INDEX IF NOT EXISTS idx_obras_id_obra ON obras(id_obra);
 CREATE INDEX IF NOT EXISTS idx_obras_estado ON obras(estado);
 CREATE INDEX IF NOT EXISTS idx_obras_nombre ON obras(nombre);
 CREATE INDEX IF NOT EXISTS idx_obras_responsable ON obras(responsable);

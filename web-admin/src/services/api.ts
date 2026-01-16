@@ -233,9 +233,9 @@ export const uploadAPI = {
 <mantenimientos>
   <obra>
     <!-- Campos obligatorios -->
-    <!-- id_obra: ID de la obra (formato: OB-0001 o MT-0001) - OBLIGATORIO -->
-    <id_obra>OB-0001</id_obra>
-    <!-- codigo: Código de contrato (formato: número con guion, ej: 123-456) - OPCIONAL -->
+    <!-- id_obra: ID de la obra (formato: OB-0000 o MT-0000) - OBLIGATORIO -->
+    <id_obra>OB-0000</id_obra>
+    <!-- codigo: Código de contrato (formato: número con guion, ej: 123-456) -->
     <codigo>123-456</codigo>
     <nombre>Nombre de la obra</nombre>
     <estado>ACTIVA</estado>
@@ -275,8 +275,8 @@ export const uploadAPI = {
     // Orden: Obligatorios primero, luego información general, ubicación, fechas, observaciones
     const headers = [
       // Campos obligatorios
-      'id_obra', // ID de la obra (OB-0001, MT-0001) - OBLIGATORIO
-      'codigo', // Código de contrato (número con guion, ej: 123-456) - OPCIONAL
+      'id_obra', // ID de la obra (OB-0000, MT-0000) - OBLIGATORIO
+      'codigo', // Código de contrato (número con guion, ej: 123-456)
       'nombre',
       'estado',
       
@@ -306,7 +306,7 @@ export const uploadAPI = {
     // Crear hoja con encabezados y una fila de ejemplo con valores de muestra
     const ejemplo = [
       // Campos obligatorios
-      'OB-0001', // id_obra (OB-0001 o MT-0001)
+      'OB-0000', // id_obra (OB-0000 o MT-0000) - OBLIGATORIO
       '123-456', // codigo (número con guion)
       'Nombre de la obra',
       'ACTIVA',

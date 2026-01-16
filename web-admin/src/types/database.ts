@@ -4,9 +4,9 @@
  */
 
 export interface Obra {
-  id: number; // ID auto-incrementado de Supabase
-  id_obra?: string | null; // ID de la obra (formato: OB-0001 o MT-0001) - OBLIGATORIO para identificar obras
-  codigo?: string | null; // Código de contrato (formato: número con guion, ej: 123-456)
+  id: number; // ID auto-incrementado de Supabase (interno del sistema)
+  id_obra?: string | null; // ID de la obra en la API (formato: OB-0000 o MT-0000) - NOTA: En la API esto se llama "id"
+  codigo?: string | null; // Código de contrato (formato: 0000-0000) - NOTA: En la API esto se llama "codigo"
   nombre: string;
   estado: string;
   fecha_inicio?: string | null;

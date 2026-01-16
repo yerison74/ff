@@ -108,6 +108,7 @@ const TramiteHistory: React.FC = () => {
   const [selectedTramite, setSelectedTramite] = useState<Tramite | null>(null);
   const [openHistoryDialog, setOpenHistoryDialog] = useState(false);
   const [historial, setHistorial] = useState<MovimientoTramite[]>([]);
+  const [loadingHistorial, setLoadingHistorial] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'cards'>('cards');
   const [hideCompleted, setHideCompleted] = useState(false);
 
@@ -122,6 +123,7 @@ const TramiteHistory: React.FC = () => {
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [openPdfDialog, setOpenPdfDialog] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Formulario de seguimiento
@@ -423,8 +425,30 @@ const TramiteHistory: React.FC = () => {
 
   const handleViewPdf = (tramite: Tramite) => {
     if (tramite.archivo_pdf) {
-      // Abrir en nueva pestaña sin forzar descarga
-      window.open(tramite.archivo_pdf, '_blank');
+      setSelectedTramite(tramite);
+      setPdfError(false);
+      setPdfUrl(null); // Resetear antes de establecer nueva URL
+      
+      // Asegurar que la URL sea absoluta
+      let pdfUrl = tramite.archivo_pdf;
+      
+      // Si es una URL relativa que empieza con /api/
+      if (pdfUrl.startsWith('/api/')) {
+        pdfUrl = `http://localhost:3001${pdfUrl}`;
+      }
+      // Si es una blob URL (creada localmente), usarla directamente
+      else if (pdfUrl.startsWith('blob:')) {
+        // Mantener la blob URL
+      }
+      // Si ya es una URL completa, usarla
+      else if (!pdfUrl.startsWith('http://') && !pdfUrl.startsWith('https://') && !pdfUrl.startsWith('blob:')) {
+        // Si no tiene protocolo, asumir que es relativa al backend
+        pdfUrl = `http://localhost:3001${pdfUrl.startsWith('/') ? '' : '/'}${pdfUrl}`;
+      }
+      
+      console.log('Abriendo PDF:', pdfUrl);
+      setPdfUrl(pdfUrl);
+      setOpenPdfDialog(true);
     }
   };
 
@@ -497,17 +521,25 @@ const TramiteHistory: React.FC = () => {
 
   const handleViewHistory = async (tramite: Tramite) => {
     setSelectedTramite(tramite);
+    setOpenHistoryDialog(true);
+    setLoadingHistorial(true);
+    setHistorial([]);
+    
     try {
       const response = await tramitesAPI.obtenerHistorialTramite(tramite.id);
       setHistorial(response.data.data || []);
-      setOpenHistoryDialog(true);
     } catch (err: any) {
-      if (err.response?.status === 404) {
+      console.error('Error al cargar historial:', err);
+      if (err.response?.status === 404 || err.response?.status === 500) {
+        // Si no hay historial o hay error, mostrar lista vacía
         setHistorial([]);
-        setOpenHistoryDialog(true);
       } else {
-        setError('Error al cargar el historial');
+        setError('Error al cargar el historial del trámite');
+        // Aún así mostrar el modal con lista vacía
+        setHistorial([]);
       }
+    } finally {
+      setLoadingHistorial(false);
     }
   };
 
@@ -1302,6 +1334,178 @@ const TramiteHistory: React.FC = () => {
         </DialogActions>
       </Dialog>
 
+      {/* Dialog para visualizar PDF */}
+      <Dialog 
+        open={openPdfDialog} 
+        onClose={() => {
+          setOpenPdfDialog(false);
+          setPdfUrl(null);
+          setPdfError(false);
+        }} 
+        maxWidth="lg" 
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
+            height: '90vh',
+            maxHeight: '90vh'
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          pb: 2,
+          borderBottom: '2px solid',
+          borderColor: 'divider',
+          backgroundColor: 'error.main',
+          color: 'white',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+            <PictureAsPdf />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="h6" component="div" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {selectedTramite?.nombre_archivo || 'Documento PDF'}
+              </Typography>
+              {selectedTramite && (
+                <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {selectedTramite.id} - {selectedTramite.titulo}
+                </Typography>
+              )}
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            {pdfUrl && (
+              <Tooltip title="Abrir en nueva pestaña">
+                <IconButton
+                  size="small"
+                  onClick={() => window.open(pdfUrl || '', '_blank')}
+                  sx={{ color: 'white' }}
+                >
+                  <Visibility />
+                </IconButton>
+              </Tooltip>
+            )}
+            {selectedTramite && (
+              <Tooltip title="Descargar PDF">
+                <IconButton
+                  size="small"
+                  onClick={() => handleDownloadPdf(selectedTramite)}
+                  sx={{ color: 'white' }}
+                >
+                  <Download />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ p: 0, height: '100%', overflow: 'hidden', position: 'relative' }}>
+          {pdfError ? (
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              py: 6,
+              height: '100%',
+              backgroundColor: '#f5f5f5'
+            }}>
+              <PictureAsPdf sx={{ fontSize: 80, color: 'text.secondary', mb: 2, opacity: 0.5 }} />
+              <Typography variant="h6" color="text.secondary" gutterBottom>
+                No se pudo cargar el PDF
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center', maxWidth: 400 }}>
+                El PDF no se puede mostrar en el visor. Puedes intentar abrirlo en una nueva pestaña o descargarlo.
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 2 }}>
+                {pdfUrl && (
+                  <Button
+                    variant="contained"
+                    startIcon={<Visibility />}
+                    onClick={() => window.open(pdfUrl, '_blank')}
+                  >
+                    Abrir en nueva pestaña
+                  </Button>
+                )}
+                {selectedTramite && (
+                  <Button
+                    variant="outlined"
+                    startIcon={<Download />}
+                    onClick={() => handleDownloadPdf(selectedTramite)}
+                  >
+                    Descargar PDF
+                  </Button>
+                )}
+              </Box>
+            </Box>
+          ) : pdfUrl ? (
+            <Box sx={{ 
+              width: '100%', 
+              height: '100%', 
+              display: 'flex',
+              flexDirection: 'column',
+              backgroundColor: '#525252',
+              position: 'relative'
+            }}>
+              {/* Usar embed para mejor soporte de PDFs en navegadores */}
+              <embed
+                src={`${pdfUrl}#toolbar=1&navpanes=1&scrollbar=1`}
+                type="application/pdf"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none',
+                  flex: 1,
+                  minHeight: '500px'
+                }}
+              />
+            </Box>
+          ) : (
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              py: 6,
+              height: '100%'
+            }}>
+              <CircularProgress size={48} sx={{ mb: 2 }} />
+              <Typography variant="body1" color="text.secondary">
+                Cargando PDF...
+              </Typography>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Button 
+            onClick={() => {
+              setOpenPdfDialog(false);
+              setPdfUrl(null);
+              setPdfError(false);
+            }}
+            variant="outlined"
+            sx={{ minWidth: 100 }}
+          >
+            Cerrar
+          </Button>
+          {pdfUrl && (
+            <Button
+              variant="contained"
+              startIcon={<Download />}
+              onClick={() => {
+                if (selectedTramite) {
+                  handleDownloadPdf(selectedTramite);
+                }
+              }}
+            >
+              Descargar
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
+
       {/* Dialog para registrar seguimiento */}
       <Dialog open={openSeguimientoDialog} onClose={() => setOpenSeguimientoDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle>
@@ -1372,57 +1576,246 @@ const TramiteHistory: React.FC = () => {
       </Dialog>
 
       {/* Dialog para historial */}
-      <Dialog open={openHistoryDialog} onClose={() => setOpenHistoryDialog(false)} maxWidth="md" fullWidth>
-        <DialogTitle>
-          Historial de Movimientos - {selectedTramite?.id}
+      <Dialog 
+        open={openHistoryDialog} 
+        onClose={() => {
+          setOpenHistoryDialog(false);
+          setHistorial([]);
+          setLoadingHistorial(false);
+        }} 
+        maxWidth="md" 
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)'
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          pb: 2,
+          borderBottom: '2px solid',
+          borderColor: 'divider',
+          backgroundColor: 'primary.main',
+          color: 'white'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <HistoryIcon />
+            <Box>
+              <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+                Historial de Movimientos
+              </Typography>
+              {selectedTramite && (
+                <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
+                  {selectedTramite.id} - {selectedTramite.titulo}
+                </Typography>
+              )}
+            </Box>
+          </Box>
         </DialogTitle>
-        <DialogContent>
-          {historial.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <HistoryIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
+        <DialogContent sx={{ pt: 3, minHeight: '300px' }}>
+          {loadingHistorial ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+              <CircularProgress size={48} sx={{ mb: 2 }} />
               <Typography variant="body1" color="text.secondary">
+                Cargando historial de movimientos...
+              </Typography>
+            </Box>
+          ) : historial.length === 0 ? (
+            <Box sx={{ textAlign: 'center', py: 6 }}>
+              <HistoryIcon sx={{ fontSize: 80, color: 'text.secondary', mb: 2, opacity: 0.5 }} />
+              <Typography variant="h6" color="text.secondary" gutterBottom>
+                Sin movimientos registrados
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
                 Aún no hay movimientos registrados para este trámite
               </Typography>
             </Box>
           ) : (
-            <Box sx={{ mt: 2 }}>
-              {historial.map((movimiento, index) => (
-                <Paper key={movimiento.id} elevation={1} sx={{ p: 2, mb: 2 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', mb: 1 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      Movimiento #{historial.length - index}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {movimiento.fecha_movimiento
-                        ? new Date(movimiento.fecha_movimiento).toLocaleString('es-DO')
-                        : 'N/A'}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
-                    <Typography variant="body2">
-                      <strong>Desde:</strong> {movimiento.area_origen}
-                    </Typography>
-                    <Typography variant="body2">
-                      <strong>Hacia:</strong> {movimiento.area_destino}
-                    </Typography>
-                  </Box>
-                  {movimiento.usuario && (
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                      <strong>Usuario:</strong> {movimiento.usuario}
-                    </Typography>
-                  )}
-                  {movimiento.observaciones && (
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Observaciones:</strong> {movimiento.observaciones}
-                    </Typography>
-                  )}
-                </Paper>
-              ))}
+            <Box sx={{ mt: 1 }}>
+              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2, fontWeight: 600 }}>
+                Total de movimientos: {historial.length}
+              </Typography>
+              <Box sx={{ 
+                display: 'flex', 
+                flexDirection: 'column', 
+                gap: 2,
+                maxHeight: '500px',
+                overflowY: 'auto',
+                pr: 1,
+                '&::-webkit-scrollbar': {
+                  width: '8px',
+                },
+                '&::-webkit-scrollbar-track': {
+                  backgroundColor: 'rgba(0,0,0,0.05)',
+                  borderRadius: '4px',
+                },
+                '&::-webkit-scrollbar-thumb': {
+                  backgroundColor: 'rgba(0,0,0,0.2)',
+                  borderRadius: '4px',
+                  '&:hover': {
+                    backgroundColor: 'rgba(0,0,0,0.3)',
+                  },
+                },
+              }}>
+                {historial.map((movimiento, index) => {
+                  const esUltimo = index === 0;
+                  return (
+                    <Paper 
+                      key={movimiento.id || index} 
+                      elevation={esUltimo ? 3 : 1} 
+                      sx={{ 
+                        p: 2.5, 
+                        position: 'relative',
+                        borderLeft: esUltimo ? '4px solid' : '2px solid',
+                        borderColor: esUltimo ? 'primary.main' : 'divider',
+                        backgroundColor: esUltimo ? 'rgba(66, 165, 245, 0.05)' : 'background.paper',
+                        transition: 'all 0.2s',
+                        '&:hover': {
+                          boxShadow: 4,
+                          transform: 'translateX(4px)',
+                        }
+                      }}
+                    >
+                      {esUltimo && (
+                        <Chip 
+                          label="Más Reciente" 
+                          size="small" 
+                          color="primary" 
+                          sx={{ 
+                            position: 'absolute', 
+                            top: 8, 
+                            right: 8,
+                            fontWeight: 600
+                          }} 
+                        />
+                      )}
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', mb: 1.5 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box sx={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: '50%',
+                            backgroundColor: 'primary.main',
+                            color: 'white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 600,
+                            fontSize: '0.875rem'
+                          }}>
+                            {historial.length - index}
+                          </Box>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+                            Movimiento #{historial.length - index}
+                          </Typography>
+                        </Box>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                          {movimiento.fecha_movimiento
+                            ? new Date(movimiento.fecha_movimiento).toLocaleString('es-DO', {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })
+                            : 'Fecha no disponible'}
+                        </Typography>
+                      </Box>
+                      
+                      <Box sx={{ 
+                        display: 'flex', 
+                        gap: 2, 
+                        mb: 1.5,
+                        flexWrap: 'wrap'
+                      }}>
+                        <Box sx={{ 
+                          flex: 1, 
+                          minWidth: '200px',
+                          p: 1.5,
+                          backgroundColor: 'rgba(255, 152, 0, 0.1)',
+                          borderRadius: 1,
+                          border: '1px solid',
+                          borderColor: 'warning.light'
+                        }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                            Desde
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            {movimiento.area_origen || 'N/A'}
+                          </Typography>
+                        </Box>
+                        <Box sx={{ 
+                          flex: 1, 
+                          minWidth: '200px',
+                          p: 1.5,
+                          backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                          borderRadius: 1,
+                          border: '1px solid',
+                          borderColor: 'success.light'
+                        }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                            Hacia
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            {movimiento.area_destino || 'N/A'}
+                          </Typography>
+                        </Box>
+                      </Box>
+                      
+                      {movimiento.usuario && (
+                        <Box sx={{ 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          gap: 1, 
+                          mb: 1,
+                          p: 1,
+                          backgroundColor: 'rgba(0, 0, 0, 0.02)',
+                          borderRadius: 1
+                        }}>
+                          <Person fontSize="small" color="action" />
+                          <Typography variant="body2" color="text.secondary">
+                            <strong>Usuario:</strong> {movimiento.usuario}
+                          </Typography>
+                        </Box>
+                      )}
+                      
+                      {movimiento.observaciones && (
+                        <Box sx={{ 
+                          mt: 1.5,
+                          p: 1.5,
+                          backgroundColor: 'rgba(0, 0, 0, 0.02)',
+                          borderRadius: 1,
+                          borderLeft: '3px solid',
+                          borderColor: 'info.main'
+                        }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontWeight: 600 }}>
+                            Observaciones
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>
+                            {movimiento.observaciones}
+                          </Typography>
+                        </Box>
+                      )}
+                    </Paper>
+                  );
+                })}
+              </Box>
             </Box>
           )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenHistoryDialog(false)}>Cerrar</Button>
+        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Button 
+            onClick={() => {
+              setOpenHistoryDialog(false);
+              setHistorial([]);
+              setLoadingHistorial(false);
+            }}
+            variant="outlined"
+            sx={{ minWidth: 100 }}
+          >
+            Cerrar
+          </Button>
         </DialogActions>
       </Dialog>
     </Box>

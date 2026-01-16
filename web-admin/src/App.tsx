@@ -53,7 +53,7 @@ function App() {
   const tabs = [
     { icon: <Dashboard />, label: 'Dashboard', index: 0 },
     { icon: <Assignment />, label: 'Obras', index: 1 },
-    { icon: <CloudUpload />, label: 'Cargar Archivos', index: 2 },
+    { icon: <CloudUpload />, label: 'Cargar Obras', index: 2 },
     { icon: <FollowTheSigns />, label: 'Seguimiento de Trámites', index: 3 },
     { icon: <Settings />, label: 'Configuración', index: 4 },
   ];

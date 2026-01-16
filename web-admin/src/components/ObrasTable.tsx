@@ -168,7 +168,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
         <div className="flex flex-wrap gap-3 items-center">
           <input
             type="text"
-            placeholder="Buscar (ID, código, nombre, estado, responsable, descripción)..."
+            placeholder="Buscar por cualquier dato: código (0000-0000), nombre, estado, responsable, provincia, municipio, nivel..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -241,8 +241,13 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
                           {obra.nombre || 'Sin nombre'}
                         </h3>
                         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+                          {obra.id_obra && (
+                            <span className="font-mono font-medium text-[#42A5F5] font-semibold">
+                              {obra.id_obra}
+                            </span>
+                          )}
                           {obra.codigo && (
-                            <span className="font-mono font-medium text-[#42A5F5]">
+                            <span className="font-mono font-medium text-gray-600">
                               {obra.codigo}
                             </span>
                           )}
@@ -370,14 +375,22 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
               <h4 className="text-xl font-semibold mb-4 text-gray-800">{selectedObra.nombre}</h4>
               
               <div className="grid grid-cols-2 gap-4 mb-6">
-                <div>
-                  <div className="text-xs text-gray-500 mb-1">ID</div>
-                  <div className="text-base font-semibold text-[#42A5F5]">{selectedObra.id}</div>
-                </div>
+                {selectedObra.id_obra && (
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">ID de Obra</div>
+                    <div className="text-base font-semibold text-[#42A5F5] font-mono">{selectedObra.id_obra}</div>
+                  </div>
+                )}
                 <div>
                   <div className="text-xs text-gray-500 mb-1">Código</div>
                   <div className="text-base font-medium">{selectedObra.codigo || '-'}</div>
                 </div>
+                {!selectedObra.id_obra && (
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">ID (Sistema)</div>
+                    <div className="text-base font-semibold text-gray-600">{selectedObra.id}</div>
+                  </div>
+                )}
                 <div>
                   <div className="text-xs text-gray-500 mb-1">Estado</div>
                   <div className="mt-1">
