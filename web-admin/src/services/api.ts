@@ -1,5 +1,5 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-import { obrasService, tramitesService, historialUploadsService, storageService } from './supabaseService';
+import { obrasService, historialUploadsService, storageService } from './supabaseService';
 import type { Obra, Tramite, MovimientoTramite } from '../types/database';
 import { 
   procesarArchivoXml, 
@@ -474,41 +474,22 @@ export const uploadAPI = {
 // NOTA: El seguimiento de trámites usa el backend local, no Supabase
 export const tramitesAPI = {
   obtenerTramites: async (params?: { search?: string; estado?: string; area?: string; limit?: number; offset?: number }) => {
-    try {
-      const response = await tramitesService.obtenerTramites({
-        search: params?.search,
-        estado: params?.estado,
-        area: params?.area,
-        limit: params?.limit,
-        offset: params?.offset,
-      });
-      return {
-        data: response,
-      } as AxiosResponse<{ data: Tramite[]; count: number }>;
-    } catch (error: any) {
-      throw {
-        response: {
-          data: { error: error.message },
-          status: 500,
-        },
-      };
-    }
+    // Usar backend para seguimiento de trámites
+    const queryParams = new URLSearchParams();
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.estado) queryParams.append('estado', params.estado);
+    if (params?.area) queryParams.append('area', params.area);
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.offset) queryParams.append('offset', params.offset.toString());
+    
+    const queryString = queryParams.toString();
+    const url = `/api/tramites${queryString ? `?${queryString}` : ''}`;
+    return apiClient.get(url) as Promise<AxiosResponse<{ data: Tramite[]; count: number }>>;
   },
 
   obtenerTramitePorId: async (id: string) => {
-    try {
-      const tramite = await tramitesService.obtenerTramitePorId(id);
-      return {
-        data: { data: tramite },
-      } as AxiosResponse<{ data: Tramite }>;
-    } catch (error: any) {
-      throw {
-        response: {
-          data: { error: error.message },
-          status: 500,
-        },
-      };
-    }
+    // Usar backend para seguimiento de trámites
+    return apiClient.get(`/api/tramites/${id}`) as Promise<AxiosResponse<{ data: Tramite }>>;
   },
 
   crearTramite: async (tramite: {
@@ -517,25 +498,8 @@ export const tramitesAPI = {
     area_destinatario: string;
     area_destino_final: string;
   }) => {
-    try {
-      // Generar ID único para el trámite
-      const id = `TR-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      const nuevoTramite = await tramitesService.crearTramite({
-        ...tramite,
-        id,
-        estado: 'en_transito',
-      });
-      return {
-        data: { data: nuevoTramite },
-      } as AxiosResponse<{ data: Tramite }>;
-    } catch (error: any) {
-      throw {
-        response: {
-          data: { error: error.message },
-          status: 500,
-        },
-      };
-    }
+    // Usar backend para seguimiento de trámites
+    return apiClient.post('/api/tramites', tramite) as Promise<AxiosResponse<{ data: Tramite }>>;
   },
 
   crearTramiteConArchivo: async (formData: FormData) => {
