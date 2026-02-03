@@ -57,26 +57,26 @@ export const obrasService = {
       }
 
       // Búsqueda por texto - busca en TODOS los campos posibles
-      // NOTA: id_obra no existe en la BD, solo usamos campos que existen
       if (filtros.search) {
         const searchTerm = filtros.search.trim();
         const searchPattern = `%${searchTerm}%`;
         
-        // Verificar si es numérico (ID interno de Supabase)
+        // Verificar si es numérico (ID interno de Supabase - campo id numérico auto-incrementado)
         const isNumeric = /^\d+$/.test(searchTerm);
         
         // Construir búsqueda en todos los campos que existen
         let searchConditions: string[] = [];
         
-        // Si es numérico, buscar también por ID exacto
+        // Si es numérico, buscar por ID interno de Supabase (campo id numérico auto-incrementado)
         if (isNumeric) {
           searchConditions.push(`id.eq.${searchTerm}`);
         }
         
         // Buscar en todos los campos de texto que existen en la BD
-        // NO incluir id_obra porque no existe en Supabase
+        // NOTA: El ID del sistema (OB-0000, MT-0000) se busca en el campo "codigo"
+        // ya que la columna id_obra no existe en la base de datos actual
         searchConditions.push(
-          `codigo.ilike.${searchPattern}`, // Código (formato 0000-0000) - esto es "codigo" en la API
+          `codigo.ilike.${searchPattern}`, // Código (formato 0000-0000) - también contiene IDs del sistema (OB-0000, MT-0000)
           `nombre.ilike.${searchPattern}`,
           `estado.ilike.${searchPattern}`,
           `responsable.ilike.${searchPattern}`,
@@ -533,9 +533,17 @@ export const tramitesService = {
     movimiento: Omit<MovimientoTramite, 'id' | 'fecha_movimiento' | 'tramite_id'>
   ): Promise<MovimientoTramite> => {
     try {
+      // No enviar 'id' para que la BD use la secuencia (evita conflicto si la secuencia está desincronizada)
+      const payload = {
+        tramite_id: tramiteId,
+        area_origen: movimiento.area_origen,
+        area_destino: movimiento.area_destino,
+        observaciones: movimiento.observaciones ?? null,
+        usuario: movimiento.usuario ?? null,
+      };
       const { data, error } = await supabase
         .from('movimientos_tramites')
-        .insert([{ ...movimiento, tramite_id: tramiteId }])
+        .insert([payload])
         .select()
         .single();
 

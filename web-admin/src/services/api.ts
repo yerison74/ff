@@ -1,5 +1,5 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-import { obrasService, historialUploadsService, storageService } from './supabaseService';
+import { obrasService, historialUploadsService, storageService, tramitesService } from './supabaseService';
 import type { Obra, Tramite, MovimientoTramite } from '../types/database';
 import { 
   procesarArchivoXml, 
@@ -13,8 +13,9 @@ import * as XLSX from 'xlsx';
 export type { Obra, Tramite, MovimientoTramite };
 
 // Mantener apiClient para operaciones que aún requieren el backend (uploads, etc.)
+// Usar backend local para seguimiento de trámites
 const apiClient: AxiosInstance = axios.create({
-  baseURL: 'http://localhost:3001',
+  baseURL: process.env.REACT_APP_BACKEND_URL || 'http://localhost:3001',
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -470,26 +471,42 @@ export const uploadAPI = {
   },
 };
 
-// Trámites API - Usando Backend Local (seguimiento de trámites)
-// NOTA: El seguimiento de trámites usa el backend local, no Supabase
+// Trámites API - Conectado a Supabase (seguimiento de trámites)
 export const tramitesAPI = {
   obtenerTramites: async (params?: { search?: string; estado?: string; area?: string; limit?: number; offset?: number }) => {
-    // Usar backend para seguimiento de trámites
-    const queryParams = new URLSearchParams();
-    if (params?.search) queryParams.append('search', params.search);
-    if (params?.estado) queryParams.append('estado', params.estado);
-    if (params?.area) queryParams.append('area', params.area);
-    if (params?.limit) queryParams.append('limit', params.limit.toString());
-    if (params?.offset) queryParams.append('offset', params.offset.toString());
-    
-    const queryString = queryParams.toString();
-    const url = `/api/tramites${queryString ? `?${queryString}` : ''}`;
-    return apiClient.get(url) as Promise<AxiosResponse<{ data: Tramite[]; count: number }>>;
+    try {
+      const response = await tramitesService.obtenerTramites({
+        search: params?.search,
+        estado: params?.estado,
+        area: params?.area,
+        limit: params?.limit ?? 12,
+        offset: params?.offset ?? 0,
+      });
+      return {
+        data: { data: response.data, count: response.count ?? response.data.length },
+      } as AxiosResponse<{ data: Tramite[]; count: number }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Error al obtener trámites' },
+          status: 500,
+        },
+      };
+    }
   },
 
   obtenerTramitePorId: async (id: string) => {
-    // Usar backend para seguimiento de trámites
-    return apiClient.get(`/api/tramites/${id}`) as Promise<AxiosResponse<{ data: Tramite }>>;
+    try {
+      const data = await tramitesService.obtenerTramitePorId(id);
+      return { data: { data } } as AxiosResponse<{ data: Tramite }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Trámite no encontrado' },
+          status: 404,
+        },
+      };
+    }
   },
 
   crearTramite: async (tramite: {
@@ -498,32 +515,117 @@ export const tramitesAPI = {
     area_destinatario: string;
     area_destino_final: string;
   }) => {
-    // Usar backend para seguimiento de trámites
-    return apiClient.post('/api/tramites', tramite) as Promise<AxiosResponse<{ data: Tramite }>>;
+    try {
+      const id = `TR-${Date.now()}`;
+      const data = await tramitesService.crearTramite({
+        ...tramite,
+        id,
+        estado: 'en_transito',
+        codigo_barras: `${Date.now()}`,
+      });
+      return { data: { data } } as AxiosResponse<{ data: Tramite }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Error al crear trámite' },
+          status: 500,
+        },
+      };
+    }
   },
 
   crearTramiteConArchivo: async (formData: FormData) => {
-    // Por ahora, usar el backend para archivos
-    // TODO: Migrar a Supabase Storage
-    return apiClient.post('/api/tramites', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      maxBodyLength: 10 * 1024 * 1024,
-    }) as Promise<AxiosResponse<{ data: Tramite }>>;
+    try {
+      const titulo = formData.get('titulo') as string;
+      const nombre_destinatario = formData.get('nombre_destinatario') as string;
+      const area_destinatario = formData.get('area_destinatario') as string;
+      const area_destino_final = formData.get('area_destino_final') as string;
+      const archivoPdf = formData.get('archivo_pdf') as File | null;
+
+      if (!titulo || !nombre_destinatario || !area_destinatario || !area_destino_final) {
+        throw new Error('Faltan campos requeridos del trámite');
+      }
+      if (!archivoPdf || !(archivoPdf instanceof File)) {
+        throw new Error('Debe adjuntar un archivo PDF');
+      }
+
+      const id = `TR-${Date.now()}`;
+      const codigoBarras = `${Date.now()}`;
+      let archivoPdfUrl: string | null = null;
+
+      try {
+        const path = `tramites/${id}-${archivoPdf.name}`;
+        archivoPdfUrl = await storageService.subirArchivo(archivoPdf, 'uploads', path);
+      } catch (storageError: any) {
+        console.warn('No se pudo subir PDF a Storage:', storageError?.message);
+        if (storageError?.message?.includes('Bucket not found')) {
+          console.warn('⚠️  Crea el bucket "uploads" en Supabase Storage para guardar los PDFs.');
+        }
+      }
+
+      const data = await tramitesService.crearTramite({
+        id,
+        titulo,
+        nombre_destinatario,
+        area_destinatario,
+        area_destino_final,
+        estado: 'en_transito',
+        codigo_barras: codigoBarras,
+        archivo_pdf: archivoPdfUrl,
+        nombre_archivo: archivoPdf.name,
+      });
+
+      return { data: { data } } as AxiosResponse<{ data: Tramite }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Error al crear trámite con archivo' },
+          status: 500,
+        },
+      };
+    }
   },
 
   actualizarTramite: async (id: string, tramite: Partial<Tramite>) => {
-    // Usar backend para seguimiento de trámites
-    return apiClient.put(`/api/tramites/${id}`, tramite) as Promise<AxiosResponse<{ data: Tramite }>>;
+    try {
+      const data = await tramitesService.actualizarTramite(id, tramite);
+      return { data: { data } } as AxiosResponse<{ data: Tramite }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Error al actualizar trámite' },
+          status: 500,
+        },
+      };
+    }
   },
 
   eliminarTramite: async (id: string) => {
-    // Usar backend para seguimiento de trámites
-    return apiClient.delete(`/api/tramites/${id}`) as Promise<AxiosResponse<{ success: boolean }>>;
+    try {
+      await tramitesService.eliminarTramite(id);
+      return { data: { success: true } } as AxiosResponse<{ success: boolean }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Error al eliminar trámite' },
+          status: 500,
+        },
+      };
+    }
   },
 
   obtenerHistorialTramite: async (id: string) => {
-    // Usar backend para seguimiento de trámites
-    return apiClient.get(`/api/tramites/${id}/historial`) as Promise<AxiosResponse<{ data: MovimientoTramite[] }>>;
+    try {
+      const data = await tramitesService.obtenerHistorialTramite(id);
+      return { data: { data } } as AxiosResponse<{ data: MovimientoTramite[] }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Error al obtener historial' },
+          status: 500,
+        },
+      };
+    }
   },
 
   registrarMovimiento: async (id: string, movimiento: {
@@ -533,8 +635,28 @@ export const tramitesAPI = {
     usuario?: string;
     actualizar_estado?: string;
   }) => {
-    // Usar backend para seguimiento de trámites
-    return apiClient.post(`/api/tramites/${id}/movimiento`, movimiento) as Promise<AxiosResponse<{ data: MovimientoTramite }>>;
+    try {
+      const data = await tramitesService.registrarMovimiento(id, {
+        area_origen: movimiento.area_origen,
+        area_destino: movimiento.area_destino,
+        observaciones: movimiento.observaciones,
+        usuario: movimiento.usuario,
+      });
+      if (movimiento.actualizar_estado) {
+        await tramitesService.actualizarTramite(id, {
+          estado: movimiento.actualizar_estado as Tramite['estado'],
+          area_destinatario: movimiento.area_destino,
+        });
+      }
+      return { data: { data } } as AxiosResponse<{ data: MovimientoTramite }>;
+    } catch (error: any) {
+      throw {
+        response: {
+          data: { error: error.message || 'Error al registrar movimiento' },
+          status: 500,
+        },
+      };
+    }
   },
 };
 

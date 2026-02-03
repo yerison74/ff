@@ -177,10 +177,13 @@ const TramiteHistory: React.FC = () => {
       });
       const tramitesData = response.data.data || [];
       
+      // Obtener URL del backend desde variable de entorno o usar default
+      const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:3001';
+      
       // Convertir URLs relativas a absolutas
       const tramitesConUrl = tramitesData.map((tramite: any) => {
         if (tramite.archivo_pdf && tramite.archivo_pdf.startsWith('/api/')) {
-          tramite.archivo_pdf = `http://localhost:3001${tramite.archivo_pdf}`;
+          tramite.archivo_pdf = `${backendUrl}${tramite.archivo_pdf}`;
         }
         return tramite;
       });
@@ -232,57 +235,38 @@ const TramiteHistory: React.FC = () => {
       return;
     }
 
-    if (!nuevoTramite.archivo_pdf) {
-      setError('Por favor seleccione un archivo PDF');
-      return;
-    }
-
     try {
       setError(null);
       setUploadingPdf(true);
-      
-      try {
+
+      let nuevoTramiteData: Tramite;
+
+      if (nuevoTramite.archivo_pdf) {
         const formData = new FormData();
         formData.append('titulo', nuevoTramite.titulo);
         formData.append('nombre_destinatario', nuevoTramite.nombre_destinatario);
         formData.append('area_destinatario', nuevoTramite.area_destinatario);
         formData.append('area_destino_final', nuevoTramite.area_destino_final);
-        if (nuevoTramite.archivo_pdf) {
-          formData.append('archivo_pdf', nuevoTramite.archivo_pdf);
-        }
+        formData.append('archivo_pdf', nuevoTramite.archivo_pdf);
 
         const response = await tramitesAPI.crearTramiteConArchivo(formData);
-        const nuevoTramiteData = response.data.data;
-        
+        nuevoTramiteData = response.data.data;
+
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:3001';
         if (nuevoTramiteData.archivo_pdf && nuevoTramiteData.archivo_pdf.startsWith('/api/')) {
-          nuevoTramiteData.archivo_pdf = `http://localhost:3001${nuevoTramiteData.archivo_pdf}`;
+          nuevoTramiteData.archivo_pdf = `${backendUrl}${nuevoTramiteData.archivo_pdf}`;
         }
-        
-        setTramites([nuevoTramiteData, ...tramites]);
-      } catch (backendError: any) {
-        if (backendError.response?.status === 404) {
-          const nuevoId = `TR-${Date.now()}`;
-          const codigoBarras = nuevoId.replace('TR-', '');
-
-          const tramite: Tramite = {
-            id: nuevoId,
-            titulo: nuevoTramite.titulo,
-            nombre_destinatario: nuevoTramite.nombre_destinatario,
-            area_destinatario: nuevoTramite.area_destinatario,
-            area_destino_final: nuevoTramite.area_destino_final,
-            fecha_creacion: new Date().toISOString(),
-            estado: 'en_transito',
-            codigo_barras: codigoBarras,
-            archivo_pdf: URL.createObjectURL(nuevoTramite.archivo_pdf),
-            nombre_archivo: nuevoTramite.archivo_pdf.name
-          };
-
-          setTramites([tramite, ...tramites]);
-          setError('Trámite creado localmente. El backend aún no está implementado.');
-        } else {
-          throw backendError;
-        }
+      } else {
+        const response = await tramitesAPI.crearTramite({
+          titulo: nuevoTramite.titulo,
+          nombre_destinatario: nuevoTramite.nombre_destinatario,
+          area_destinatario: nuevoTramite.area_destinatario,
+          area_destino_final: nuevoTramite.area_destino_final,
+        });
+        nuevoTramiteData = response.data.data;
       }
+
+      setTramites([nuevoTramiteData, ...tramites]);
 
       setOpenDialog(false);
       setNuevoTramite({
@@ -423,43 +407,92 @@ const TramiteHistory: React.FC = () => {
     setScanning(false);
   };
 
-  const handleViewPdf = (tramite: Tramite) => {
-    if (tramite.archivo_pdf) {
-      setSelectedTramite(tramite);
-      setPdfError(false);
-      setPdfUrl(null); // Resetear antes de establecer nueva URL
+  const handleViewPdf = async (tramite: Tramite) => {
+    if (!tramite.archivo_pdf) {
+      setError('No hay archivo PDF asociado a este trámite');
+      return;
+    }
+
+    try {
+      // Obtener URL del backend desde variable de entorno o usar default
+      const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:3001';
       
       // Asegurar que la URL sea absoluta
-      let pdfUrl = tramite.archivo_pdf;
+      let pdfUrl = tramite.archivo_pdf.trim();
       
       // Si es una URL relativa que empieza con /api/
       if (pdfUrl.startsWith('/api/')) {
-        pdfUrl = `http://localhost:3001${pdfUrl}`;
+        pdfUrl = `${backendUrl}${pdfUrl}`;
       }
       // Si es una blob URL (creada localmente), usarla directamente
       else if (pdfUrl.startsWith('blob:')) {
-        // Mantener la blob URL
+        // Mantener la blob URL - estas son válidas localmente
       }
-      // Si ya es una URL completa, usarla
-      else if (!pdfUrl.startsWith('http://') && !pdfUrl.startsWith('https://') && !pdfUrl.startsWith('blob:')) {
+      // Si ya es una URL completa (http/https), usarla directamente
+      else if (pdfUrl.startsWith('http://') || pdfUrl.startsWith('https://')) {
+        // URL completa, usar tal cual
+      }
+      // Si no tiene protocolo, intentar construir URL
+      else {
         // Si no tiene protocolo, asumir que es relativa al backend
-        pdfUrl = `http://localhost:3001${pdfUrl.startsWith('/') ? '' : '/'}${pdfUrl}`;
+        pdfUrl = `${backendUrl}${pdfUrl.startsWith('/') ? '' : '/'}${pdfUrl}`;
       }
       
-      console.log('Abriendo PDF:', pdfUrl);
-      setPdfUrl(pdfUrl);
-      setOpenPdfDialog(true);
+      console.log('Abriendo PDF en nueva pestaña:', pdfUrl);
+      
+      // Verificar si la URL es válida antes de abrir
+      if (!pdfUrl || pdfUrl.trim() === '') {
+        setError('URL del PDF no válida');
+        return;
+      }
+      
+      // Abrir PDF en nueva pestaña del navegador
+      // El navegador usará su visor de PDF integrado o el lector del sistema según configuración
+      const newWindow = window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+      
+      // Si el navegador bloquea la ventana emergente, mostrar mensaje
+      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+        setError('No se pudo abrir el PDF. Por favor, verifica que tu navegador permita ventanas emergentes.');
+      }
+    } catch (error: any) {
+      console.error('Error al abrir PDF:', error);
+      setError(`Error al abrir el PDF: ${error.message || 'Error desconocido'}. Verifica que el backend esté corriendo y que la URL del PDF sea válida.`);
     }
   };
 
   const handleDownloadPdf = (tramite: Tramite) => {
-    if (tramite.archivo_pdf) {
+    if (!tramite.archivo_pdf) {
+      setError('No hay archivo PDF asociado a este trámite');
+      return;
+    }
+
+    try {
+      // Obtener URL del backend desde variable de entorno o usar default
+      const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:3001';
+      
+      // Asegurar que la URL sea absoluta
+      let pdfUrl = tramite.archivo_pdf.trim();
+      
+      // Si es una URL relativa que empieza con /api/
+      if (pdfUrl.startsWith('/api/')) {
+        pdfUrl = `${backendUrl}${pdfUrl}`;
+      }
+      // Si ya es una URL completa (http/https/blob), usarla directamente
+      else if (!pdfUrl.startsWith('http://') && !pdfUrl.startsWith('https://') && !pdfUrl.startsWith('blob:')) {
+        // Si no tiene protocolo, asumir que es relativa al backend
+        pdfUrl = `${backendUrl}${pdfUrl.startsWith('/') ? '' : '/'}${pdfUrl}`;
+      }
+      
       const link = document.createElement('a');
-      link.href = tramite.archivo_pdf;
+      link.href = pdfUrl;
       link.download = tramite.nombre_archivo || `tramite-${tramite.id}.pdf`;
+      link.target = '_blank'; // Abrir en nueva pestaña como respaldo
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    } catch (error: any) {
+      console.error('Error al descargar PDF:', error);
+      setError(`Error al descargar el PDF: ${error.message || 'Error desconocido'}`);
     }
   };
 
@@ -1224,7 +1257,7 @@ const TramiteHistory: React.FC = () => {
             </Box>
             <Box>
               <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                Archivo PDF <span style={{ color: 'red' }}>*</span>
+                Archivo PDF (opcional)
               </Typography>
               <input
                 ref={fileInputRef}
