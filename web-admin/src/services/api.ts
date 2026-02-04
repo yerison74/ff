@@ -21,7 +21,7 @@ const apiClient: AxiosInstance = axios.create({
 
 // API de Mantenimientos usando Supabase
 export const mantenimientosAPI = {
-  obtenerObras: async (params: { limit?: number; offset?: number; search?: string; estado?: string; responsable?: string }) => {
+  obtenerObras: async (params: { limit?: number; offset?: number; search?: string; estado?: string; responsable?: string; provincia?: string }) => {
     try {
       const response = await obrasService.obtenerObras({
         limit: params.limit,
@@ -29,6 +29,7 @@ export const mantenimientosAPI = {
         search: params.search,
         estado: params.estado,
         responsable: params.responsable,
+        provincia: params.provincia,
       });
       // Simular respuesta de Axios para compatibilidad
       return {
@@ -514,11 +515,14 @@ export const tramitesAPI = {
     nombre_destinatario: string;
     area_destinatario: string;
     area_destino_final: string;
+    codigo_area?: string;
   }) => {
     try {
-      const id = `TR-${Date.now()}`;
+      const prefijo = tramite.codigo_area || 'TR';
+      const id = `${prefijo}-${Date.now()}`;
+      const { codigo_area: _, ...resto } = tramite;
       const data = await tramitesService.crearTramite({
-        ...tramite,
+        ...resto,
         id,
         estado: 'en_transito',
         codigo_barras: `${Date.now()}`,
@@ -540,6 +544,7 @@ export const tramitesAPI = {
       const nombre_destinatario = formData.get('nombre_destinatario') as string;
       const area_destinatario = formData.get('area_destinatario') as string;
       const area_destino_final = formData.get('area_destino_final') as string;
+      const codigo_area = (formData.get('codigo_area') as string) || 'TR';
       const archivoPdf = formData.get('archivo_pdf') as File | null;
 
       if (!titulo || !nombre_destinatario || !area_destinatario || !area_destino_final) {
@@ -549,7 +554,8 @@ export const tramitesAPI = {
         throw new Error('Debe adjuntar un archivo PDF');
       }
 
-      const id = `TR-${Date.now()}`;
+      const prefijo = codigo_area || 'TR';
+      const id = `${prefijo}-${Date.now()}`;
       const codigoBarras = `${Date.now()}`;
       let archivoPdfUrl: string | null = null;
 

@@ -37,11 +37,9 @@ function TabPanel(props: TabPanelProps) {
 }
 
 function App() {
-  // Modo solo trámites: si REACT_APP_TRAMITES_ONLY=true, solo mostrar seguimiento de trámites
-  const tramitesOnly = process.env.REACT_APP_TRAMITES_ONLY === 'true';
-  
-  // Si está en modo solo trámites, iniciar directamente en la pestaña de trámites (índice 3)
-  const [tabValue, setTabValue] = useState(tramitesOnly ? 3 : 0);
+  // Vista completa: todas las pestañas (para la siguiente fase del desarrollo)
+  const tramitesOnly = false;
+  const [tabValue, setTabValue] = useState(0);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const handleTabChange = (newValue: number) => {
@@ -132,8 +130,11 @@ function App() {
                 <StatsDashboard 
                   refreshTrigger={refreshTrigger}
                   onEstadoClick={(estado: string) => {
-                    // Enviar evento para que ObrasTable ajuste filtros por estado
                     window.dispatchEvent(new CustomEvent('setObrasFilters', { detail: { estado } }));
+                    setTabValue(1);
+                  }}
+                  onProvinciaClick={(provincia: string) => {
+                    window.dispatchEvent(new CustomEvent('setObrasFilters', { detail: { provincia } }));
                     setTabValue(1);
                   }}
                 />

@@ -4,13 +4,17 @@ import {
   CheckCircle,
   Pause,
   TrendingUp,
-  LocationOn
+  LocationOn,
+  Public,
+  Place,
 } from '@mui/icons-material';
 import { statsAPI, Obra } from '../services/api';
+import DashboardMap from './DashboardMap';
 
 interface StatsDashboardProps {
   refreshTrigger?: number;
   onEstadoClick?: (estado: string) => void;
+  onProvinciaClick?: (provincia: string) => void;
 }
 
 const COLORS = {
@@ -23,10 +27,12 @@ const COLORS = {
   'NO ESPECIFICADO': '#9E9E9E'
 };
 
-const StatsDashboard: React.FC<StatsDashboardProps> = ({ refreshTrigger, onEstadoClick }) => {
+const StatsDashboard: React.FC<StatsDashboardProps> = ({ refreshTrigger, onEstadoClick, onProvinciaClick }) => {
   const [stats, setStats] = useState<any>(null);
   const [proximasInaugurar, setProximasInaugurar] = useState<Obra[]>([]);
   const [obrasPorResponsable, setObrasPorResponsable] = useState<any[]>([]);
+  const [obrasPorProvincia, setObrasPorProvincia] = useState<{ provincia: string; cantidad: number }[]>([]);
+  const [obrasPorMunicipio, setObrasPorMunicipio] = useState<{ municipio: string; provincia: string; cantidad: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,12 +44,13 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({ refreshTrigger, onEstad
     try {
       setLoading(true);
       setError(null);
-      
       const statsResponse = await statsAPI.obtenerResumenDashboard();
-
-      setStats(statsResponse.data.data);
-      setProximasInaugurar(statsResponse.data.data.obrasProximasInaugurar || []);
-      setObrasPorResponsable(statsResponse.data.data.obrasPorResponsable || []);
+      const data = statsResponse.data.data;
+      setStats(data);
+      setProximasInaugurar(data.obrasProximasInaugurar || []);
+      setObrasPorResponsable(data.obrasPorResponsable || []);
+      setObrasPorProvincia(data.obrasPorProvincia || []);
+      setObrasPorMunicipio(data.obrasPorMunicipio || []);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Error al cargar estadísticas');
     } finally {
@@ -198,6 +205,24 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({ refreshTrigger, onEstad
         </div>
       </div>
 
+      {/* Mapa interactivo - Obras por provincia (República Dominicana) */}
+      <div className="mb-6">
+        <div className="flex items-center mb-3">
+          <Public className="text-[#42A5F5] mr-2" />
+          <h3 className="text-xl font-semibold text-gray-800">
+            Obras por provincia – República Dominicana
+          </h3>
+        </div>
+        <p className="text-sm text-gray-600 mb-3">
+          Haz clic en un círculo para ver el detalle o ir a la lista de obras filtrada por provincia.
+        </p>
+        <DashboardMap
+          obrasPorProvincia={obrasPorProvincia}
+          onProvinciaClick={onProvinciaClick}
+          height="420px"
+        />
+      </div>
+
       {/* Gráficos */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Gráfico de Pastel - Distribución por Estado */}
@@ -280,6 +305,66 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({ refreshTrigger, onEstad
           ) : (
             <div className="flex justify-center items-center h-48">
               <span className="text-gray-500">No hay datos para mostrar</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Obras por provincia y por municipio */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="bg-white rounded-lg shadow-lg p-6">
+          <h3 className="text-xl font-semibold mb-4 flex items-center">
+            <Place className="text-[#42A5F5] mr-2" />
+            Obras por provincia
+          </h3>
+          {obrasPorProvincia.length > 0 ? (
+            <div className="max-h-80 overflow-y-auto space-y-2">
+              {obrasPorProvincia.map((item, index) => (
+                <div
+                  key={index}
+                  onClick={() => onProvinciaClick && onProvinciaClick(item.provincia)}
+                  className={`flex justify-between items-center py-2 px-3 rounded-lg border ${onProvinciaClick ? 'cursor-pointer hover:bg-blue-50 border-blue-100' : 'border-gray-100'}`}
+                >
+                  <span className="font-medium text-gray-800">{item.provincia}</span>
+                  <span className="text-[#42A5F5] font-semibold">{item.cantidad} obras</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex justify-center items-center h-32 text-gray-500">
+              No hay datos por provincia
+            </div>
+          )}
+        </div>
+        <div className="bg-white rounded-lg shadow-lg p-6">
+          <h3 className="text-xl font-semibold mb-4 flex items-center">
+            <LocationOn className="text-[#42A5F5] mr-2" />
+            Obras por municipio (top 15)
+          </h3>
+          {obrasPorMunicipio.length > 0 ? (
+            <div className="max-h-80 overflow-y-auto">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 text-left text-gray-600">
+                    <th className="py-2 pr-2">Municipio</th>
+                    <th className="py-2 pr-2">Provincia</th>
+                    <th className="py-2 text-right">Obras</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {obrasPorMunicipio.slice(0, 15).map((item, index) => (
+                    <tr key={index} className="border-b border-gray-50 hover:bg-gray-50">
+                      <td className="py-2 pr-2 font-medium text-gray-800">{item.municipio}</td>
+                      <td className="py-2 pr-2 text-gray-600">{item.provincia}</td>
+                      <td className="py-2 text-right font-semibold text-[#42A5F5]">{item.cantidad}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="flex justify-center items-center h-32 text-gray-500">
+              No hay datos por municipio
             </div>
           )}
         </div>

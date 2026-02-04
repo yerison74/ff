@@ -20,6 +20,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [estadoFilter, setEstadoFilter] = useState<string>('');
   const [responsableFilter, setResponsableFilter] = useState<string>('');
+  const [provinciaFilter, setProvinciaFilter] = useState<string>('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
@@ -32,33 +33,36 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
     loadObras();
   }, [page, rowsPerPage, refreshTrigger]);
 
-  // Escuchar eventos desde el Dashboard para aplicar filtros
+  // Escuchar eventos desde el Dashboard para aplicar filtros y cargar
   useEffect(() => {
     const handler = (e: any) => {
-      const { estado } = e.detail || {};
-      if (estado) {
-        setEstadoFilter(estado);
-        setPage(0);
-        loadObras();
-      }
+      const { estado, provincia } = e.detail || {};
+      if (estado !== undefined) setEstadoFilter(estado || '');
+      if (provincia !== undefined) setProvinciaFilter(provincia || '');
+      setPage(0);
+      loadObrasWithFilters({
+        estado: estado !== undefined ? estado : undefined,
+        provincia: provincia !== undefined ? provincia : undefined,
+      });
     };
     window.addEventListener('setObrasFilters', handler);
     return () => window.removeEventListener('setObrasFilters', handler);
   }, []);
 
-  const loadObras = async () => {
+  const loadObrasWithFilters = async (overrides?: { estado?: string; provincia?: string }) => {
+    const estado = overrides?.estado !== undefined ? overrides.estado : estadoFilter;
+    const provincia = overrides?.provincia !== undefined ? overrides.provincia : provinciaFilter;
     try {
       setLoading(true);
       setError(null);
-      
       const response = await mantenimientosAPI.obtenerObras({
         limit: rowsPerPage,
         offset: page * rowsPerPage,
         search: searchQuery || undefined,
-        estado: estadoFilter || undefined,
-        responsable: responsableFilter || undefined
+        estado: estado || undefined,
+        responsable: responsableFilter || undefined,
+        provincia: provincia || undefined,
       });
-      
       setObras(response.data.data);
       setTotalCount(response.data.count);
     } catch (err: any) {
@@ -67,6 +71,8 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
       setLoading(false);
     }
   };
+
+  const loadObras = () => loadObrasWithFilters();
 
   const handleSearch = () => {
     setPage(0);
@@ -77,6 +83,7 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
     setSearchQuery('');
     setEstadoFilter('');
     setResponsableFilter('');
+    setProvinciaFilter('');
     setPage(0);
     loadObras();
   };
@@ -192,6 +199,14 @@ const ObrasTable: React.FC<ObrasTableProps> = ({ refreshTrigger }) => {
             value={responsableFilter}
             onChange={(e) => setResponsableFilter(e.target.value)}
             className="min-w-[220px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
+          />
+
+          <input
+            type="text"
+            placeholder="Provincia..."
+            value={provinciaFilter}
+            onChange={(e) => setProvinciaFilter(e.target.value)}
+            className="min-w-[180px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
 
           <button

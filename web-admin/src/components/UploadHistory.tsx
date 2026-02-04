@@ -109,7 +109,7 @@ const TramiteHistory: React.FC = () => {
   const [openHistoryDialog, setOpenHistoryDialog] = useState(false);
   const [historial, setHistorial] = useState<MovimientoTramite[]>([]);
   const [loadingHistorial, setLoadingHistorial] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'cards'>('cards');
+  const [viewMode, setViewMode] = useState<'list' | 'cards'>('list');
   const [hideCompleted, setHideCompleted] = useState(false);
 
   // Formulario nuevo trámite
@@ -135,18 +135,27 @@ const TramiteHistory: React.FC = () => {
     actualizar_estado: ''
   });
 
-  // Áreas disponibles
-  const areasDisponibles = [
-    'Dirección General',
-    'Recursos Humanos',
-    'Contabilidad',
-    'Legal',
-    'Tecnología',
-    'Mantenimiento',
-    'Administración',
-    'Archivo',
-    'Secretaría'
+  // Áreas disponibles con código para prefijo del ID del trámite
+  const areasConCodigo: { nombre: string; codigo: string }[] = [
+    { nombre: 'Oficina de Libre Acceso a la Información Pública', codigo: 'OAIP' },
+    { nombre: 'Departamento Jurídico', codigo: 'JURI' },
+    { nombre: 'Departamento de Recursos Humanos', codigo: 'RRHH' },
+    { nombre: 'Departamento de Planificación y Desarrollo', codigo: 'PYDE' },
+    { nombre: 'División Control de Gestión Interna', codigo: 'COGI' },
+    { nombre: 'División de Seguridad', codigo: 'SEFI' },
+    { nombre: 'División de Tecnologías de la Información y Comunicación', codigo: 'TECO' },
+    { nombre: 'Departamento Administrativo y Financiero', codigo: 'ADFI' },
+    { nombre: 'Departamento de Diseño y Arquitectura', codigo: 'DIAR' },
+    { nombre: 'Departamento de Gestión de Infraestructura Escolar', codigo: 'GEIE' },
+    { nombre: 'Departamento Gestión de Riesgo', codigo: 'GERI' },
+    { nombre: 'Departamento de Mantenimiento de Obras', codigo: 'MANO' },
+    { nombre: 'Departamento Supervisión de Obras', codigo: 'SUPO' },
+    { nombre: 'Departamento Fiscalización de Obras', codigo: 'FISO' },
+    { nombre: 'Departamento de Cubicaciones', codigo: 'CUBI' },
+    { nombre: 'Departamento de Coordinación Regional', codigo: 'COOR' },
   ];
+  const getCodigoPorArea = (nombreArea: string) =>
+    areasConCodigo.find((a) => a.nombre === nombreArea)?.codigo ?? 'TR';
 
   useEffect(() => {
     loadTramites();
@@ -247,6 +256,7 @@ const TramiteHistory: React.FC = () => {
         formData.append('nombre_destinatario', nuevoTramite.nombre_destinatario);
         formData.append('area_destinatario', nuevoTramite.area_destinatario);
         formData.append('area_destino_final', nuevoTramite.area_destino_final);
+        formData.append('codigo_area', getCodigoPorArea(nuevoTramite.area_destinatario));
         formData.append('archivo_pdf', nuevoTramite.archivo_pdf);
 
         const response = await tramitesAPI.crearTramiteConArchivo(formData);
@@ -262,6 +272,7 @@ const TramiteHistory: React.FC = () => {
           nombre_destinatario: nuevoTramite.nombre_destinatario,
           area_destinatario: nuevoTramite.area_destinatario,
           area_destino_final: nuevoTramite.area_destino_final,
+          codigo_area: getCodigoPorArea(nuevoTramite.area_destinatario),
         });
         nuevoTramiteData = response.data.data;
       }
@@ -287,30 +298,10 @@ const TramiteHistory: React.FC = () => {
   };
 
   const processScannedCode = (code: string) => {
-    // Si el código escaneado es solo números, buscar por ID completo
-    if (/^\d+$/.test(code)) {
-      // Buscar trámite con ID TR-{codigo}
-      const searchId = `TR-${code}`;
-      setSearchQuery(searchId);
-      setPage(1);
-      setTimeout(() => {
-        loadTramites();
-      }, 100);
-    } else if (code.startsWith('TR-')) {
-      // Si ya tiene el prefijo TR-
-      setSearchQuery(code);
-      setPage(1);
-      setTimeout(() => {
-        loadTramites();
-      }, 100);
-    } else {
-      // Buscar por el código tal cual
-      setSearchQuery(code);
-      setPage(1);
-      setTimeout(() => {
-        loadTramites();
-      }, 100);
-    }
+    // Buscar por ID (ej. OAIP-123456, JURI-123456) o solo números
+    setSearchQuery(code);
+    setPage(1);
+    setTimeout(() => loadTramites(), 100);
   };
 
   const handleSearch = () => {
@@ -598,7 +589,7 @@ const TramiteHistory: React.FC = () => {
 
   // Obtener código de barras del ID (solo números)
   const getCodigoBarras = (id: string) => {
-    // Extraer solo los números del ID (TR-123456 -> 123456)
+    // Extraer solo los números del ID (ej. OAIP-123456 -> 123456)
     return id.replace(/[^0-9]/g, '');
   };
 
@@ -691,7 +682,7 @@ const TramiteHistory: React.FC = () => {
               value={searchQuery}
               onChange={handleSearchChange}
               onKeyPress={handleSearchKeyPress}
-              placeholder="ID (TR-123456), título, destinatario, área o código de barras..."
+              placeholder="ID (ej. OAIP-123456, JURI-123456), título, destinatario, área o código de barras..."
               sx={{
                 '& .MuiOutlinedInput-root': {
                   borderRadius: 2,
@@ -1237,8 +1228,8 @@ const TramiteHistory: React.FC = () => {
                   label="Área del Destinatario"
                   onChange={(e) => setNuevoTramite({ ...nuevoTramite, area_destinatario: e.target.value })}
                 >
-                  {areasDisponibles.map((area) => (
-                    <MenuItem key={area} value={area}>{area}</MenuItem>
+                  {areasConCodigo.map((area) => (
+                    <MenuItem key={area.codigo} value={area.nombre}>{area.nombre}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
@@ -1249,8 +1240,8 @@ const TramiteHistory: React.FC = () => {
                   label="Área Destino Final"
                   onChange={(e) => setNuevoTramite({ ...nuevoTramite, area_destino_final: e.target.value })}
                 >
-                  {areasDisponibles.map((area) => (
-                    <MenuItem key={area} value={area}>{area}</MenuItem>
+                  {areasConCodigo.map((area) => (
+                    <MenuItem key={area.codigo} value={area.nombre}>{area.nombre}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
@@ -1563,8 +1554,8 @@ const TramiteHistory: React.FC = () => {
                 label="Área Destino"
                 onChange={(e) => setSeguimientoData({ ...seguimientoData, area_destino: e.target.value })}
               >
-                {areasDisponibles.map((area) => (
-                  <MenuItem key={area} value={area}>{area}</MenuItem>
+                {areasConCodigo.map((area) => (
+                  <MenuItem key={area.codigo} value={area.nombre}>{area.nombre}</MenuItem>
                 ))}
               </Select>
             </FormControl>

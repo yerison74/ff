@@ -337,9 +337,12 @@ export const obrasService = {
       // Obtener obras por responsable
       const { data: todasObras } = await supabase
         .from('obras')
-        .select('responsable');
+        .select('responsable, provincia, municipio');
 
       const obrasPorResponsableMap = new Map<string, number>();
+      const obrasPorProvinciaMap = new Map<string, number>();
+      const obrasPorMunicipioMap = new Map<string, { provincia: string; cantidad: number }>();
+
       if (todasObras) {
         todasObras.forEach(obra => {
           const responsable = obra.responsable || 'Sin responsable';
@@ -347,6 +350,13 @@ export const obrasService = {
             responsable,
             (obrasPorResponsableMap.get(responsable) || 0) + 1
           );
+          const provincia = (obra.provincia || '').trim() || 'Sin provincia';
+          obrasPorProvinciaMap.set(provincia, (obrasPorProvinciaMap.get(provincia) || 0) + 1);
+          const municipio = (obra.municipio || '').trim() || 'Sin municipio';
+          const key = `${provincia}::${municipio}`;
+          const prev = obrasPorMunicipioMap.get(key);
+          if (prev) prev.cantidad += 1;
+          else obrasPorMunicipioMap.set(key, { provincia, cantidad: 1 });
         });
       }
 
@@ -355,6 +365,20 @@ export const obrasService = {
         .sort((a, b) => b.cantidad - a.cantidad)
         .slice(0, 10); // Top 10
 
+      const obrasPorProvincia = Array.from(obrasPorProvinciaMap.entries())
+        .map(([provincia, cantidad]) => ({ provincia, cantidad }))
+        .filter(p => p.provincia !== 'Sin provincia')
+        .sort((a, b) => b.cantidad - a.cantidad);
+
+      const obrasPorMunicipio = Array.from(obrasPorMunicipioMap.entries())
+        .map(([key, { provincia, cantidad }]) => ({
+          municipio: key.split('::')[1] || '',
+          provincia,
+          cantidad,
+        }))
+        .filter(m => m.municipio !== 'Sin municipio')
+        .sort((a, b) => b.cantidad - a.cantidad);
+
       return {
         estadisticas: {
           totalObras: totalObras || 0,
@@ -362,6 +386,8 @@ export const obrasService = {
         },
         obrasProximasInaugurar: obrasProximas || [],
         obrasPorResponsable: obrasPorResponsable || [],
+        obrasPorProvincia: obrasPorProvincia || [],
+        obrasPorMunicipio: obrasPorMunicipio || [],
       };
     } catch (error: any) {
       console.error('Error al obtener estadísticas:', error);
