@@ -17,6 +17,8 @@ import type { Obra } from '../types/database';
 interface FileUploadProps {
   onUploadComplete?: () => void;
   onError?: (error: unknown) => void;
+  /** Solo visualización: sin subir/editar/descargar */
+  soloLectura?: boolean;
 }
 
 const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
@@ -33,7 +35,7 @@ const ESTADOS_OPCIONES = [
   'PAUSADO'
 ];
 
-const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) => {
+const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError, soloLectura = false }) => {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [validMessage, setValidMessage] = useState<string | null>(null);
@@ -413,41 +415,48 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
       <div className="space-y-3 sm:space-y-4 p-4 sm:p-6">
         <h3 className="text-lg sm:text-xl font-semibold">Carga de archivo</h3>
 
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-          <label className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer">
-            <CloudUploadIcon className="mr-2" />
-            Seleccionar archivo (XML/Excel)
-            <input 
-              ref={inputRef} 
-              hidden 
-              type="file" 
-              accept=".xml,.xlsx,.xls,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" 
-              onChange={onChooseFile} 
-            />
-          </label>
-          <span className="text-sm text-gray-600">
-            {file ? `${file.name} (${(file.size / 1024).toFixed(1)} KB)` : 'Ningún archivo seleccionado'}
-          </span>
-        </div>
+        {!soloLectura && (
+          <>
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+              <label className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer">
+                <CloudUploadIcon className="mr-2" />
+                Seleccionar archivo (XML/Excel)
+                <input 
+                  ref={inputRef} 
+                  hidden 
+                  type="file" 
+                  accept=".xml,.xlsx,.xls,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" 
+                  onChange={onChooseFile} 
+                />
+              </label>
+              <span className="text-sm text-gray-600">
+                {file ? `${file.name} (${(file.size / 1024).toFixed(1)} KB)` : 'Ningún archivo seleccionado'}
+              </span>
+            </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <button
-            onClick={handleValidate}
-            disabled={!file || uploading || downloading}
-            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#42A5F5] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#42A5F5] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <CheckCircleIcon className="mr-2" />
-            Validar archivo
-          </button>
-          <button
-            onClick={handleUpload}
-            disabled={!file || uploading || downloading}
-            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#42A5F5] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#42A5F5] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <CloudUploadIcon className="mr-2" />
-            Subir y procesar
-          </button>
-        </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={handleValidate}
+                disabled={!file || uploading || downloading}
+                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#42A5F5] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#42A5F5] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <CheckCircleIcon className="mr-2" />
+                Validar archivo
+              </button>
+              <button
+                onClick={handleUpload}
+                disabled={!file || uploading || downloading}
+                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#42A5F5] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#42A5F5] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <CloudUploadIcon className="mr-2" />
+                Subir y procesar
+              </button>
+            </div>
+          </>
+        )}
+        {soloLectura && (
+          <p className="text-sm text-gray-600">Solo visualización: no tienes permiso para cargar o editar obras.</p>
+        )}
 
         <hr className="my-4 border-gray-200" />
 
@@ -524,14 +533,16 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
             onChange={handleFilterChange('fechaInauguracionHasta')}
             className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#42A5F5] focus:border-transparent"
           />
-          <button
-            onClick={handleDownloadData}
-            disabled={downloading}
-            className="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#FFA726] hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FFA726] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <DownloadIcon className="mr-2" />
-            {downloading ? 'Generando archivo...' : 'Descargar obras'}
-          </button>
+          {!soloLectura && (
+            <button
+              onClick={handleDownloadData}
+              disabled={downloading}
+              className="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#FFA726] hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FFA726] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <DownloadIcon className="mr-2" />
+              {downloading ? 'Generando archivo...' : 'Descargar obras'}
+            </button>
+          )}
         </div>
 
         {(uploading || downloading) && (
@@ -562,27 +573,30 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
             <strong>Plantillas vacías:</strong> Descarga archivos con el formato correcto para crear nuevas obras desde cero. 
             Útil si necesitas preparar un archivo manualmente con la estructura adecuada.
           </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <button
-              onClick={handleDownloadTemplate}
-              className="inline-flex items-center px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded transition-colors"
-            >
-              <DownloadIcon className="mr-1 text-sm" />
-              Plantilla XML
-            </button>
-            <button
-              onClick={handleDownloadTemplateExcel}
-              className="inline-flex items-center px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded transition-colors"
-            >
-              <DownloadIcon className="mr-1 text-sm" />
-              Plantilla Excel
-            </button>
-          </div>
+          {!soloLectura && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                onClick={handleDownloadTemplate}
+                className="inline-flex items-center px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded transition-colors"
+              >
+                <DownloadIcon className="mr-1 text-sm" />
+                Plantilla XML
+              </button>
+              <button
+                onClick={handleDownloadTemplateExcel}
+                className="inline-flex items-center px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded transition-colors"
+              >
+                <DownloadIcon className="mr-1 text-sm" />
+                Plantilla Excel
+              </button>
+            </div>
+          )}
         </div>
 
         <hr className="my-6 border-gray-200" />
 
-        {/* Formulario de edición de obra */}
+        {/* Formulario de edición de obra - oculto en solo lectura */}
+        {!soloLectura && (
         <div className="space-y-6">
           {/* Encabezado de la sección */}
           <div className="bg-gradient-to-r from-[#42A5F5] to-blue-600 rounded-lg shadow-md p-6 text-white">
@@ -954,6 +968,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadComplete, onError }) =>
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

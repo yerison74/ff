@@ -54,6 +54,7 @@ import {
   ViewModule
 } from '@mui/icons-material';
 import { tramitesAPI, Tramite, MovimientoTramite } from '../services/api';
+import { AREAS_TRAMITES, getCodigoPorArea } from '../constants/areas';
 import JsBarcode from 'jsbarcode';
 
 // Componente para generar código de barras usando jsbarcode
@@ -90,7 +91,11 @@ const BarcodeDisplay: React.FC<{ codigo: string; id: string }> = ({ codigo, id }
   );
 };
 
-const TramiteHistory: React.FC = () => {
+interface TramiteHistoryProps {
+  soloLectura?: boolean;
+}
+
+const TramiteHistory: React.FC<TramiteHistoryProps> = ({ soloLectura = false }) => {
   const [tramites, setTramites] = useState<Tramite[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,28 +139,6 @@ const TramiteHistory: React.FC = () => {
     observaciones: '',
     actualizar_estado: ''
   });
-
-  // Áreas disponibles con código para prefijo del ID del trámite
-  const areasConCodigo: { nombre: string; codigo: string }[] = [
-    { nombre: 'Oficina de Libre Acceso a la Información Pública', codigo: 'OAIP' },
-    { nombre: 'Departamento Jurídico', codigo: 'JURI' },
-    { nombre: 'Departamento de Recursos Humanos', codigo: 'RRHH' },
-    { nombre: 'Departamento de Planificación y Desarrollo', codigo: 'PYDE' },
-    { nombre: 'División Control de Gestión Interna', codigo: 'COGI' },
-    { nombre: 'División de Seguridad', codigo: 'SEFI' },
-    { nombre: 'División de Tecnologías de la Información y Comunicación', codigo: 'TECO' },
-    { nombre: 'Departamento Administrativo y Financiero', codigo: 'ADFI' },
-    { nombre: 'Departamento de Diseño y Arquitectura', codigo: 'DIAR' },
-    { nombre: 'Departamento de Gestión de Infraestructura Escolar', codigo: 'GEIE' },
-    { nombre: 'Departamento Gestión de Riesgo', codigo: 'GERI' },
-    { nombre: 'Departamento de Mantenimiento de Obras', codigo: 'MANO' },
-    { nombre: 'Departamento Supervisión de Obras', codigo: 'SUPO' },
-    { nombre: 'Departamento Fiscalización de Obras', codigo: 'FISO' },
-    { nombre: 'Departamento de Cubicaciones', codigo: 'CUBI' },
-    { nombre: 'Departamento de Coordinación Regional', codigo: 'COOR' },
-  ];
-  const getCodigoPorArea = (nombreArea: string) =>
-    areasConCodigo.find((a) => a.nombre === nombreArea)?.codigo ?? 'TR';
 
   useEffect(() => {
     loadTramites();
@@ -634,20 +617,22 @@ const TramiteHistory: React.FC = () => {
             Seguimiento de Trámites
           </Typography>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={<Add />}
-          onClick={() => setOpenDialog(true)}
-          sx={{
-            px: 3,
-            py: 1.5,
-            borderRadius: 2,
-            textTransform: 'none',
-            fontWeight: 600
-          }}
-        >
-          Nuevo Trámite
-        </Button>
+        {!soloLectura && (
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={() => setOpenDialog(true)}
+            sx={{
+              px: 3,
+              py: 1.5,
+              borderRadius: 2,
+              textTransform: 'none',
+              fontWeight: 600
+            }}
+          >
+            Nuevo Trámite
+          </Button>
+        )}
       </Box>
 
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
@@ -1015,7 +1000,7 @@ const TramiteHistory: React.FC = () => {
                               <HistoryIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
-                          {tramite.estado !== 'completado' && (
+                          {tramite.estado !== 'completado' && !soloLectura && (
                             <Tooltip title="Registrar Seguimiento">
                               <IconButton
                                 size="small"
@@ -1153,7 +1138,7 @@ const TramiteHistory: React.FC = () => {
                           </IconButton>
                         </Tooltip>
                       </Box>
-                      {tramite.estado !== 'completado' ? (
+                      {tramite.estado !== 'completado' && !soloLectura && (
                         <Tooltip title="Registrar Seguimiento">
                           <IconButton
                             size="small"
@@ -1163,7 +1148,8 @@ const TramiteHistory: React.FC = () => {
                             <Send />
                           </IconButton>
                         </Tooltip>
-                      ) : (
+                      )}
+                      {tramite.estado === 'completado' && (
                         <Tooltip title="Trámite completado - No se puede enviar a otro lugar">
                           <span>
                             <IconButton
@@ -1228,7 +1214,7 @@ const TramiteHistory: React.FC = () => {
                   label="Área del Destinatario"
                   onChange={(e) => setNuevoTramite({ ...nuevoTramite, area_destinatario: e.target.value })}
                 >
-                  {areasConCodigo.map((area) => (
+                  {AREAS_TRAMITES.map((area) => (
                     <MenuItem key={area.codigo} value={area.nombre}>{area.nombre}</MenuItem>
                   ))}
                 </Select>
@@ -1240,7 +1226,7 @@ const TramiteHistory: React.FC = () => {
                   label="Área Destino Final"
                   onChange={(e) => setNuevoTramite({ ...nuevoTramite, area_destino_final: e.target.value })}
                 >
-                  {areasConCodigo.map((area) => (
+                  {AREAS_TRAMITES.map((area) => (
                     <MenuItem key={area.codigo} value={area.nombre}>{area.nombre}</MenuItem>
                   ))}
                 </Select>
@@ -1554,9 +1540,9 @@ const TramiteHistory: React.FC = () => {
                 label="Área Destino"
                 onChange={(e) => setSeguimientoData({ ...seguimientoData, area_destino: e.target.value })}
               >
-                {areasConCodigo.map((area) => (
-                  <MenuItem key={area.codigo} value={area.nombre}>{area.nombre}</MenuItem>
-                ))}
+{AREAS_TRAMITES.map((area) => (
+                    <MenuItem key={area.codigo} value={area.nombre}>{area.nombre}</MenuItem>
+                  ))}
               </Select>
             </FormControl>
             <TextField

@@ -13,6 +13,8 @@ const mantenimientosRoutes = require('./routes/mantenimientos');
 const uploadRoutes = require('./routes/upload');
 const statsRoutes = require('./routes/stats');
 const tramitesRoutes = require('./routes/tramites');
+const authRoutes = require('./routes/auth');
+const usersRoutes = require('./routes/users');
 
 const app = express();
 
@@ -71,6 +73,8 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Rutas
+app.use('/api/auth', authRoutes);
+app.use('/api/users', usersRoutes);
 app.use('/api/mantenimientos', mantenimientosRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/stats', statsRoutes);
@@ -91,6 +95,8 @@ app.get('/', (req, res) => {
     message: 'API de Gestión de Mantenimientos',
     version: '1.0.0',
     endpoints: {
+      auth: '/api/auth',
+      users: '/api/users',
       mantenimientos: '/api/mantenimientos',
       upload: '/api/upload',
       stats: '/api/stats',
